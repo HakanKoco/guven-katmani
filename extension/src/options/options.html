@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ayarlar · İlan Tutarlılık Denetçisi</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>İlan Tutarlılık Denetçisi · Ayarlar</h1>
+    <p class="muted">Eklenti yalnızca açtığın ilanı okur. Sahibinden'e ek istek göndermez; ilan metni sadece seçtiğin Jev sağlayıcısına gider.</p>
+
+    <section>
+      <h2>Jev bağlantısı</h2>
+      <label for="provider">Sağlayıcı</label>
+      <select id="provider"></select>
+
+      <div id="keyRow">
+        <label for="apiKey">API anahtarı</label>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="Anahtarını buraya yapıştır">
+        <p class="small muted">Anahtar yalnızca bu tarayıcıda (chrome.storage.local) saklanır.</p>
+      </div>
+
+      <label for="url">Adres</label>
+      <input id="url" type="url" spellcheck="false">
+
+      <label for="model">Model</label>
+      <input id="model" type="text" spellcheck="false">
+
+      <div class="row">
+        <button id="test">Bağlantıyı test et</button>
+        <span id="testResult" class="small"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Davranış</h2>
+      <label class="check"><input id="autoAnalyze" type="checkbox"> İlan açılınca otomatik analiz et</label>
+      <label class="check"><input id="highlightInPage" type="checkbox"> Bulgudaki cümleyi ilan sayfasında da vurgula</label>
+      <p class="small muted">Vurgulama sayfanın yapısını değiştirmez (CSS Highlight kullanır), ama sayfaya bir stil kuralı ekler. Kapalı tutmak daha az iz bırakır.</p>
+    </section>
+
+    <div class="row end">
+      <span id="saved" class="small muted"></span>
+      <button id="save" class="primary">Kaydet</button>
+    </div>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

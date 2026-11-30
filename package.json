@@ -1,0 +1,18 @@
+{
+  "name": "guven-katmani",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Güven Katmanı: Sahibinden araç listesinde ilanları kriterlerine göre yeşil/kırmızı işaretleyen, Jev (System One) kullanan Chrome eklentisi",
+  "scripts": {
+    "test": "node test/logic.test.mjs && node test/parser.test.mjs && node test/list.test.mjs && node test/e2e.test.mjs",
+    "test:logic": "node test/logic.test.mjs",
+    "test:parser": "node test/parser.test.mjs",
+    "test:list": "node test/list.test.mjs",
+    "test:e2e": "node test/e2e.test.mjs",
+    "mock": "node test/mock-jev-server.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

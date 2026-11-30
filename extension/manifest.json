@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Güven Katmanı · İlan Denetçisi",
+  "short_name": "Güven Katmanı",
+  "version": "0.2.0",
+  "description": "Sahibinden araç listesinde ilanları kriterlerine göre yeşil/kırmızı işaretler, tutarsızlıkları Jev (System One) ile bulur.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "sidePanel"],
+  "host_permissions": [
+    "https://www.sahibinden.com/*",
+    "https://api.typesafe.ai/*",
+    "https://openrouter.ai/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.sahibinden.com/ilan/vasita-*"],
+      "js": ["src/content/parser.js", "src/content/content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.sahibinden.com/*"],
+      "exclude_matches": ["https://www.sahibinden.com/ilan/*"],
+      "js": ["src/content/list-parser.js", "src/content/list.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "side_panel": {
+    "default_path": "src/sidepanel/panel.html"
+  },
+  "options_page": "src/options/options.html",
+  "action": {
+    "default_title": "Güven Katmanı",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

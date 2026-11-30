@@ -84,7 +84,7 @@ Sinyaller:
 
 ## Kurulum
 
-1. [Releases](../../releases) sayfasından `guven-katmani-v0.2.0.zip` dosyasını indir ve bir klasöre çıkar.
+1. Kurulum paketini indir: [**release/guven-katmani-v0.2.0.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.2.0.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte.
 2. `chrome://extensions` → sağ üstte **Geliştirici modu** → **Paketlenmemiş öğe yükle** → `manifest.json` dosyasının bulunduğu klasörü seç.
 3. Açılan **Ayarlar** sayfasında Jev sağlayıcısını seç ve API anahtarını gir. Önce **Bağlantıyı test et**, sonra **Kaydet**.
    - TypeSafe: https://console.typesafe.ai/settings/keys (girdi fiyatı milyon token başına 0,042 dolar, çıktı ücretsiz)

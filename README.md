@@ -13,11 +13,16 @@ Beğendiğin ilanları **"+"** ile kişisel listene eklersin. Liste güvene gör
 
 Kararları **Jev (TypeSafe, System One modeli)** veriyor. Jev metin yazmaz; her soruda önceden tanımlı **sabit bir aday havuzundan** birini seçer ve olasılığını söyler.
 
+### 🎬 Demo videosu
+[![Güven Katmanı demo videosu](https://img.youtube.com/vi/ZKxwHpxJyxc/hqdefault.jpg)](https://youtu.be/ZKxwHpxJyxc)
+
+**İzle:** https://youtu.be/ZKxwHpxJyxc
+
 | Liste sayfası | Bu sayfa | Listem | Hızlı karar |
 |---|---|---|---|
 | ![](docs/ekran/1-liste-renkli.png) | ![](docs/ekran/2-panel-bu-sayfa.png) | ![](docs/ekran/4-panel-listem.png) | ![](docs/ekran/5-hizli-karar.png) |
 
-> Bu ekran görüntüleri otomatik testlerdeki örnek sayfadan alındı. Eklenti gerçek Sahibinden arama sonuçlarında da denendi ve çalışıyor. Gerçek kullanım için demo videosuna bak.
+> Bu ekran görüntüleri otomatik testlerdeki örnek sayfadan alındı. Eklenti gerçek Sahibinden arama sonuçlarında da denendi ve çalışıyor. Gerçek kullanım için yukarıdaki [demo videosuna](https://youtu.be/ZKxwHpxJyxc) bak.
 
 ---
 

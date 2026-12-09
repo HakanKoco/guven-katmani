@@ -4,6 +4,7 @@ import {
 } from "../shared/storage.js";
 import { QUESTION_LABELS, CLAIMS, DAMAGE } from "../background/questions.js";
 import { classifyRow, rankItems, DEFAULT_CRITERIA } from "../background/classify.js";
+import { coachUrl, competitorsPayload, listingPayload } from "../shared/bridge.js";
 
 const app = document.getElementById("app");
 const tabsEl = document.getElementById("tabs");
@@ -89,6 +90,11 @@ function criteriaCard(criteria, { open = false } = {}) {
 // =====================================================================
 // 1) BU İLAN
 // =====================================================================
+// --- İlan Koçu köprüsü (satıcı tarafı) ---
+function openCoach(kind, payload) {
+  chrome.tabs.create({ url: coachUrl(settings?.webAppUrl, kind, payload) });
+}
+
 function listingCard(listing, inList) {
   const row = { ilanNo: listing.ilanNo, title: listing.title, url: listing.url, price: listing.price, year: listing.fields?.yil, km: listing.fields?.km };
   return h("section", { class: "card listing" },
@@ -104,6 +110,11 @@ function listingCard(listing, inList) {
         class: inList ? "" : "primary small-btn",
         onclick: () => chrome.runtime.sendMessage({ type: "TOGGLE_LIST", row, tabId }),
       }, inList ? "✓ Listemde · çıkar" : "+ Listeme ekle"),
+      h("button", {
+        class: "link small",
+        title: "Bu ilan senin ilanınsa: bilgilerini İlan Koçu'na aktar, yayınlamadan önce düzelt",
+        onclick: () => openCoach("ilan", listingPayload(listing)),
+      }, "Benim ilanım: İlan Koçu'nda düzelt"),
     ),
   );
 }
@@ -298,6 +309,17 @@ function sayfaView(state, criteria, myList = {}) {
     state.status === "error" && h("div", { class: "notice err small" }, state.error || "Bir hata oluştu.", " ",
       h("button", { class: "link", onclick: () => chrome.runtime.sendMessage({ type: "RECLASSIFY_LIST", tabId }) }, "Yeniden dene")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, "Renk yalnızca başlığa göredir. Bir ilanı açtığında açıklama ve şema da incelenir, rengi buna göre güncellenir."),
+  ));
+
+  parts.push(h("section", { class: "card seller" },
+    h("b", {}, "Aracını satıyor musun?"),
+    h("p", { class: "small muted", style: "margin:4px 0 8px" }, `Bu sayfadaki ${state.rows.length} ilanı emsal olarak İlan Koçu'na gönder; fiyatının nerede durduğunu ve liste sıranı gör.`),
+    h("button", {
+      onclick: async () => {
+        const cache = await getTitleCache();
+        openCoach("rakipler", competitorsPayload(state, cache, titleKey));
+      },
+    }, "Emsal olarak İlan Koçu'na gönder"),
   ));
 
   const rows = state.rows

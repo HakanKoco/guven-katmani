@@ -1,0 +1,130 @@
+// Sunucu tarafı model sağlayıcıları. API anahtarları yalnızca burada, ortam değişkenlerinde durur;
+// tarayıcıya ya da eklentiye hiç gitmez.
+//   Metin kararları: Jev (System One). Jev anahtarı yoksa Gemini aynı soruları sabit enum şemasıyla yanıtlar.
+//   Fotoğraf kararları: Gemini (görsel + enum şeması).
+import { askJev } from "../public/shared/ext/jev-client.js";
+import { PHOTO_FIELDS, photoSchema, photoPrompt } from "../public/shared/seller/photocoach.js";
+
+export class ProviderError extends Error {
+  constructor(message, status = 502) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const env = (k, d = "") => (process.env[k] ?? d).trim();
+
+export function config() {
+  return {
+    jev: {
+      provider: env("JEV_PROVIDER", "typesafe"),
+      url: env("JEV_URL", "https://api.typesafe.ai/v1/systemone"),
+      model: env("JEV_MODEL", "jev-latest"),
+      apiKey: env("JEV_API_KEY"),
+    },
+    gemini: {
+      base: env("GEMINI_BASE", "https://generativelanguage.googleapis.com"),
+      model: env("GEMINI_MODEL", "gemini-3.8-flash"),
+      fallbackModel: env("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite"),
+      apiKey: env("GEMINI_API_KEY"),
+    },
+  };
+}
+
+export const hasJev = () => Boolean(config().jev.apiKey);
+export const hasGemini = () => Boolean(config().gemini.apiKey);
+
+// ---------------- Gemini ----------------
+async function geminiGenerate(parts, schema, { timeoutMs = 25000 } = {}) {
+  const g = config().gemini;
+  if (!g.apiKey) throw new ProviderError("Görsel analiz için GEMINI_API_KEY ayarlı değil.", 503);
+  const models = [g.model, g.fallbackModel].filter((m, i, a) => m && a.indexOf(m) === i);
+  let lastErr;
+  for (const model of models) {
+    let res;
+    try {
+      res = await fetch(`${g.base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": g.apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch {
+      throw new ProviderError("Gemini'ye bağlanılamadı.");
+    }
+    if (res.status === 404) { lastErr = new ProviderError(`Gemini modeli bulunamadı: ${model}`); continue; }
+    if (res.status === 401 || res.status === 403) throw new ProviderError("Gemini API anahtarı geçersiz.", 502);
+    if (res.status === 429) throw new ProviderError("Gemini kotası doldu, biraz sonra yeniden dene.", 429);
+    if (!res.ok) {
+      const t = await res.text().catch(() => "");
+      throw new ProviderError(`Gemini isteği reddedildi (HTTP ${res.status}). ${t.slice(0, 160)}`);
+    }
+    const json = await res.json();
+    const text = (json.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+    try {
+      return { data: JSON.parse(text), model };
+    } catch {
+      throw new ProviderError("Gemini cevabı JSON değil.");
+    }
+  }
+  throw lastErr || new ProviderError("Gemini modeli bulunamadı.");
+}
+
+// Jev sorularını (choice / noul) Gemini'ye aynı sabit havuzla sorar.
+async function geminiAskQuestions(state, questions) {
+  const properties = {};
+  const lines = [
+    "Aşağıda bir ikinci el araç ilanının verisi var. Her soru için YALNIZCA verilen seçeneklerden birini seç.",
+    "İLAN VERİSİ:",
+    JSON.stringify(state, null, 1),
+    "SORULAR:",
+  ];
+  for (const [k, q] of Object.entries(questions)) {
+    if (q.type === "noul") {
+      properties[k] = { type: "STRING", enum: ["evet", "hayir"] };
+      lines.push(`- ${k}: ${q.instructions} (evet / hayir)`);
+    } else {
+      properties[k] = { type: "STRING", enum: Object.keys(q.criteria) };
+      lines.push(`- ${k}: ${q.instructions} Seçenekler: ` + Object.entries(q.criteria).map(([v, d]) => `${v} = ${d}`).join("; "));
+    }
+  }
+  const { data, model } = await geminiGenerate([{ text: lines.join("\n") }], { type: "OBJECT", properties, required: Object.keys(questions) });
+  const answers = {};
+  for (const [k, q] of Object.entries(questions)) {
+    const v = data[k];
+    if (q.type === "noul") answers[k] = { type: "noul", p: v === "evet" ? 0.9 : v === "hayir" ? 0.1 : 0.5 };
+    else answers[k] = q.criteria[v] ? { type: "choice", value: v, confidence: null } : null;
+  }
+  return { answers, provider: "gemini", model };
+}
+
+// ---------------- Metin kararları ----------------
+export async function textAsk(state, questions) {
+  const c = config();
+  if (c.jev.apiKey) {
+    try {
+      const r = await askJev({ ...c.jev }, state, questions, { timeoutMs: 25000 });
+      return { answers: r.answers, provider: "jev", model: r.model };
+    } catch (e) {
+      if (!hasGemini()) throw new ProviderError(e.message || "Jev isteği başarısız.", e.status || 502);
+      // Jev geçici olarak çalışmıyorsa Gemini ile aynı soruları sor
+    }
+  }
+  if (hasGemini()) return geminiAskQuestions(state, questions);
+  throw new ProviderError("Sunucuda JEV_API_KEY ya da GEMINI_API_KEY ayarlı değil.", 503);
+}
+
+// ---------------- Fotoğraf kararları ----------------
+export async function photoAnalyze(dataUrl) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl || "");
+  if (!m) throw new ProviderError("Fotoğraf biçimi desteklenmiyor (JPEG, PNG ya da WebP).", 400);
+  const { data, model } = await geminiGenerate([{ text: photoPrompt() }, { inlineData: { mimeType: m[1], data: m[2] } }], photoSchema());
+  // Şemaya uymayan değer gelirse güvenli varsayılana çek
+  const analysis = {};
+  for (const [k, opts] of Object.entries(PHOTO_FIELDS)) analysis[k] = opts[data[k]] ? data[k] : Object.keys(opts).at(-1);
+  if (!PHOTO_FIELDS.arac_mi[data.arac_mi]) analysis.arac_mi = "arac";
+  return { analysis, model };
+}

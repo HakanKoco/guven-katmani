@@ -1,19 +1,18 @@
-# Güven Katmanı: Sahibinden için ince bir karar katmanı
+# Güven Katmanı: ikinci el araç ilanları için ince bir güven katmanı
 
 > MYAZ381 Deneyim Mühendisliği · "Jev / System One Haftası" MVP'si
 > Hakan · Sahibinden: *Güven Katmanı*
 
-Sahibinden'de araç ararken **liste sayfasındaki her ilanı**, senin kriterlerine göre işaretleyen bir Chrome eklentisi:
+Güven Katmanı iki taraflı bir ürün:
 
-- 🟢 **Yeşil:** temiz.
-- 🔴 **Kırmızı:** hasar, tramer ya da tutarsızlık var.
-- ⚪ **Gri:** başlıkta bilgi yok.
+- **Satıcılar için İlan Koçu (web uygulaması, v0.3):** Satıcı ilanını yayınlamadan önce bir alıcının gözüyle kontrol eder. Uygulama başlık ile şemanın çelişip çelişmediğine, fotoğrafların yeterli olup olmadığına, fiyatın emsallerin neresinde durduğuna ve alıcının soracağı bilgilerin eksik olup olmadığına bakar. Satıcı ne yapması gerektiğini etkisine göre sıralı bir listede görür.
+- **Alıcılar için tarayıcı eklentisi (v0.2'den beri):** Sahibinden arama listesindeki her ilanı alıcının kriterlerine göre yeşil, kırmızı ya da gri işaretler. Alıcı beğendiği ilanları "+" ile listesine ekler ve Hızlı karar moduyla eler.
 
-Beğendiğin ilanları **"+"** ile kişisel listene eklersin. Liste güvene göre sıralanır, **Hızlı karar** modunda da ← → tuşlarıyla tek tek elersin.
+4 Aralık dersindeki geri bildirim üzerine ürünün odağı satıcıya kaydı: *"Güven Katmanı alıcıları değil satıcıları hedeflemeli."* Para satıcı tarafından gelir. Ücretsiz alıcı eklentisi ise talebi yaratır: alıcı tutarsız ilanı kırmızı görür, satıcı da ilanının kırmızı görünmesini istemez. Ayrıntılar [İş modeli](#iş-modeli) bölümünde.
 
-Kararları **Jev (TypeSafe, System One modeli)** veriyor. Jev metin yazmaz; her soruda önceden tanımlı **sabit bir aday havuzundan** birini seçer ve olasılığını söyler.
+Kararları **Jev (TypeSafe, System One modeli)** veriyor. Jev metin yazmaz; her soruda önceden tanımlı **sabit bir aday havuzundan** birini seçer ve olasılığını söyler. Fotoğraflar için de görsel model aynı mantıkla kullanılıyor: serbest yorum değil, sabit seçenekli bir şema (açı, ışık, netlik…).
 
-### 🎬 Demo videosu
+### Demo videosu (alıcı eklentisi, v0.2)
 [![Güven Katmanı demo videosu](https://img.youtube.com/vi/ZKxwHpxJyxc/hqdefault.jpg)](https://youtu.be/ZKxwHpxJyxc)
 
 **İzle:** https://youtu.be/ZKxwHpxJyxc
@@ -22,18 +21,90 @@ Kararları **Jev (TypeSafe, System One modeli)** veriyor. Jev metin yazmaz; her 
 |---|---|---|---|
 | ![](docs/ekran/1-liste-renkli.png) | ![](docs/ekran/2-panel-bu-sayfa.png) | ![](docs/ekran/4-panel-listem.png) | ![](docs/ekran/5-hizli-karar.png) |
 
-> Bu ekran görüntüleri otomatik testlerdeki örnek sayfadan alındı. Eklenti gerçek Sahibinden arama sonuçlarında da denendi ve çalışıyor. Gerçek kullanım için yukarıdaki [demo videosuna](https://youtu.be/ZKxwHpxJyxc) bak.
+> Ekran görüntüleri otomatik testlerdeki örnek sayfalardan alındı. Eklenti gerçek Sahibinden arama sonuçlarında da denendi; gerçek kullanım için demo videosuna bak.
+
+---
+
+## Satıcılar için: İlan Koçu
+
+![İlan Koçu: form ve rapor](docs/ekran/web-koc-ust.png)
+
+Satıcı aracın bilgilerini, ilan başlığını ve açıklamasını girer. Boya-değişen şemasını araç diyagramında parçalara tıklayarak işaretler (orijinal → lokal boyalı → boyalı → değişen). Ardından fotoğrafları ekler. "İlanımı kontrol et" deyince dört kontrol çalışır:
+
+| Kontrol | Alıcının sorusu | Örnek bulgu ve düzeltme |
+|---|---|---|
+| **Tutarlılık** | Başlık, açıklama, şema ve ağır hasar kaydı birbirini tutuyor mu? | *"Hatasız" diyor ama şemada sol ön kapı boyalı.* → Dürüst ifade: "1 parça boyalı, 8.500 TL tramerli". |
+| **Fotoğraf** | Kapak için doğru açı var mı? Işık ve netlik yeterli mi? Eksik açı var mı? | *Gösterge fotoğrafı yok; kapak karanlık.* → Önerilen kapak ve sıra; gün ışığında yeniden çek. |
+| **Fiyat** | Fiyat aynı aramadaki emsallerin neresinde? | *Emsallerin %75'inden yüksek.* → Hızlı satış ve dengeli fiyat bantları, km gerekçesi. |
+| **Başlık ve açıklama** | Alıcının telefonda soracağı bilgiler yazılı mı? | *Tramer ve ekspertiz bilgisi yok.* → Boşlukları doldurulacak hazır cümleler, önerilen başlık. |
+
+Rapor şunları gösterir:
+- 100 üzerinden bir ilan puanı (ağırlıklar: tutarlılık %30, fotoğraf %30, fiyat %20, metin %20)
+- Etkisine göre sıralı yapılacaklar listesi
+- **Liste çekiciliği sırası** tahmini (ör. "21 ilan arasında 20. → önerileri uygularsan 6.")
+- Tutarsızlık kalmadıysa kopyalanabilir bir **Tutarlı ilan rozeti** metni
+
+Dürüstlük ilkeleri:
+- **Fotoğrafa filtre uygulanmaz, hasar gizletilmez.** Koç yalnızca yeniden çekmeyi, kapak seçmeyi ve sıralamayı önerir. İlanın yeşil görünmesinin tek yolu doğruyu net yazmaktır.
+- **Model metin yazmaz.** Öneriler hazır şablonlardır; uydurma cümle üretilmez.
+- **Sıra bir tahmindir.** Sahibinden'in sıralama algoritmasını bilmiyoruz. Tahmin, alıcının liste satırında gördüğü iki sinyale dayanır: başlığın netliği ve fiyatın emsallere göre yeri. Tutarsız bir ilan "hatasız" yazsa bile yüksek puan almaz, çünkü alıcı onu açınca eklenti kırmızı gösterir. Arayüz bunu açıkça yazar.
+- **Fiyatlar ilan fiyatıdır**, gerçekleşen satış fiyatı değil. Arayüz bunu da açıkça yazar.
+
+### Eklentiden İlan Koçu'na köprü
+- **Bu sayfa** sekmesinde "Emsal olarak İlan Koçu'na gönder" düğmesi var. Satıcı kendi aracının aramasını açıp bu düğmeye basar; listedeki ilanlar (başlık okumalarıyla birlikte) İlan Koçu'na emsal olarak gider.
+- **Bu ilan** sekmesinde "Benim ilanım: İlan Koçu'nda düzelt" düğmesi var. Yayındaki ilanın başlığı, açıklaması ve boya-değişen şeması forma gelir.
+- Veri adresin `#` kısmında taşınır. Tarayıcı bu kısmı sunucuya göndermez; İlan Koçu sayfası veriyi yalnızca kullanıcının tarayıcısında okur ve adresten siler. Sahibinden'e yine hiçbir ek istek gönderilmez.
+
+| Fiyatlandırma | İş modeli | Mobil |
+|---|---|---|
+| ![](docs/ekran/web-fiyatlandirma.png) | ![](docs/ekran/web-is-modeli.png) | ![](docs/ekran/web-koc-mobil.png) |
+
+---
+
+## İş modeli
+
+Ayrıntılı sürüm web uygulamasında: `/is-modeli` ve `/fiyatlandirma` sayfaları.
+
+- **Problem:** Alıcı satıcının beyanına güvenemiyor. Dürüst satıcı da ilanının neden ilgi görmediğini bilmiyor: fotoğraf mı kötü, fiyat mı yüksek, eksik bilgi mi var? Pazar büyük: 2025'te ikinci el otomobil pazarı 7,5 milyon adedi aştı ve her sıfır otomobile karşılık yaklaşık 7 ikinci el otomobil el değiştirdi.
+- **Değer önerisi:** Satıcıya: *"İlanını yayınlamadan önce alıcının gözüyle kontrol et; dürüstçe düzelt, daha hızlı sat."* Alıcıya: *"Hangi ilanın tutarlı olduğunu açmadan gör."*
+- **Segmentler:** bireysel satıcı (ilan başına öder), galeri (aylık paket), alıcı (ücretsiz, talebi yaratır). İleride ilan platformları ve ekspertiz firmaları (B2B lisans, ortaklık).
+- **Gelir modeli (freemium + galeri paketi), önerilen fiyatlar:**
+
+  | Ücretsiz | İlan paketi | Galeri | Galeri Pro |
+  |---|---|---|---|
+  | 0 TL | 149 TL / ilan, 30 gün | 1.490 TL / ay, 50 ilan | 3.490 TL / ay, 200 ilan, 5 kişi |
+  | tutarlılık, fiyat özeti, 3 fotoğraf | tam koçluk, sıra tahmini, rozet, yeniden kontrol | toplu kontrol | toplu kontrol, ekip |
+
+- **Satış kanıtı iadesi:** Aracı satılan satıcı satış belgesini yüklerse 20 TL iade alır. Bu hem sadakati artırır hem de hangi önerilerin gerçekten satışa yardım ettiğini öğreten veriyi sağlar.
+- **Birim maliyet:** Metin kararları küçük, sabit seçenekli sorular. Jev'in girdisi milyon token başına 0,042 dolar, çıktısı ücretsiz; bir ilan kontrolü bu yüzden sentin çok altında. Fotoğraf analizi ilan başına birkaç kuruş (varsayım). Asıl giderler müşteri edinimi ve sabit altyapı.
+- **Büyüme döngüsü:** alıcı eklentisi → satıcı kırmızı görünmek istemez → İlan Koçu ve rozet → rozetli ilanlar alıcıya güven verir → daha çok alıcı eklentiyi kurar.
+- **Riskler:**
+  - Platform benzer bir ürünü kendisi yapabilir. → Ürün platformdan bağımsız tasarlandı.
+  - Kullanım koşulları. → Sahibinden'e ek istek gönderilmiyor.
+  - Model yanılabilir. → Güveni düşük cevaplar bulgu sayılmıyor.
+  - Rozet kötüye kullanılabilir. → Sonraki adım: doğrulanabilir rozet sayfası.
+- **Yol haritası:**
+  1. Ödeme ve hesap
+  2. Doğrulanabilir rozet
+  3. Galeri paneli
+  4. Satıcının videosundan alıcı sorularını yanıtlama
+  5. PriceQuest'in "amirale sor" fikriyle fiyat danışmanlığı
 
 ---
 
 ## Deneyime Katkısı Ne?
 
 ### 1. Sürtünme ve problem
-Kullanıcı bir model aradığında (ör. "BMW 320i") karşısına onlarca satır çıkıyor ve hepsi aynı görünüyor. Sürtünme üç anda yaşanıyor:
+**Alıcı tarafında** (v0.2): Bir model aranınca onlarca satır çıkıyor ve hepsi aynı görünüyor. Sürtünme üç anda yaşanıyor:
+- **Hangi ilanı açacağına karar verirken (karar yorgunluğu):** Hick yasasına göre karar süresi seçenek sayısıyla artar.
+- **Satıcının beyanına güvenip güvenmeyeceğine karar verirken:** Başlıkta "HATASIZ" yazıyor ama açıklamada lokal boya anlatılıyor.
+- **Adayları karşılaştırırken (bağlam kaybı):** Kısa süreli bellek ancak birkaç öğe tutar (Cowan, ~4).
 
-- **Hangi ilanı açacağına karar verirken (karar yorgunluğu).** 50 satırın hepsi eşit aday. Hick yasasına göre karar süresi seçenek sayısıyla artar ve kullanıcı ilanları tek tek açmak zorunda kalır.
-- **Satıcının beyanına güvenip güvenmeyeceğine karar verirken (güvensizlik).** Başlıkta "HATASIZ" yazıyor, ama açıklamada "sadece tamponda lokal boya var" deniyor ya da fiyat emsallerinin çok altında. Bu tutarsızlıkları fark etmek için başlığı, açıklamayı, boya-değişen şemasını ve fiyatı birlikte okumak gerekiyor.
-- **Adayları karşılaştırırken (bağlam kaybı).** Açılan ilanlar sekmelerde kayboluyor. Hangisinin "kazasız ama tramerli" olduğu kullanıcının kısa süreli belleğine kalıyor. Kısa süreli bellek ancak birkaç öğe tutabiliyor (Cowan, ~4).
+**Satıcı tarafında** (v0.3): Satıcı ilanını tek başına yazıyor ve sürtünme dört noktada yaşanıyor:
+- **Belirsizlik:** Satıcı ilanının alıcıya nasıl göründüğünü bilmiyor. "Hatasız" yazmanın, şemada boyalı parça varken güveni bitirdiğinin farkında değil.
+- **Sessiz ilan:** Kimse aramıyor, ama nedenini kimse söylemiyor.
+- **Tekrar eden sorular:** Aynı sorular ("tramer ne kadar?", "ekspertize götürebilir miyim?") telefonda tek tek geliyor.
+- **Fiyat:** Satıcı fiyatın emsallere göre nerede durduğunu görmüyor.
 
 ### 2. Aday havuzu ve refleks
 Model hiçbir yerde serbest metin yazmıyor. Her soru sabit bir havuzdan seçiyor:
@@ -42,42 +113,43 @@ Model hiçbir yerde serbest metin yazmıyor. Her soru sabit bir havuzdan seçiyo
 |---|---|---|
 | **Liste sayfası açılınca**, her satır için | Başlık hasar hakkında ne diyor? | `temiz` · `boya` · `değişen` · `ağır hasar` · `belirtilmemiş` |
 | | Başlık tramer hakkında ne diyor? | `tramersiz` · `tramerli` · `belirtilmemiş` |
-| **Bir ilan açılınca** | Satıcı ne iddia ediyor? (başlık / açıklama) | `hatasız` · `kazasız` · `değişensiz` · `iddia yok` |
+| **Bir ilan açılınca** ya da **satıcı "kontrol et" deyince** | Satıcı ne iddia ediyor? (başlık / açıklama) | `hatasız` · `kazasız` · `değişensiz` · `iddia yok` |
 | | Açıklamada anlatılan en ağır hasar? | `yok` · `lokal boya` · `boya` · `değişen` · `ağır hasar` |
 | | Tramerden söz ediliyor mu? Açıklama kaçamak mı? | evet olasılığı (0–1) |
-| | Kanıt hangi cümlede? | `1. cümle` … `N. cümle` · `yok` |
+| **Satıcı "kontrol et" deyince** | Açıklamada şu bilgi var mı? (boya-değişen, tramer, bakım, ekspertiz, kullanım, lastik, muayene, donanım) | evet olasılığı (0–1), her bilgi için ayrı |
+| | Başlık abartılı mı ("acil", "kaçmaz")? | evet olasılığı (0–1) |
+| **Her fotoğraf yüklenince** | Açı | `ön çapraz` · `yan` · `arka çapraz` · `ön konsol` · `gösterge` · `koltuk` · `bagaj` · `motor` · `jant` · `hasar detayı` · `diğer` |
+| | Işık · netlik · arka plan · temizlik · kadraj · plaka | ör. `iyi` · `orta` · `kötü` |
 
-Jev'in cevaplarından sonra son kararı **kod** veriyor, Jev'e "çelişiyor mu?" diye sorulmuyor:
+Son kararı her iki tarafta da **kod** veriyor. Kod, modelin okumasını şemayla, ağır hasar kaydıyla, emsal fiyatlarla ve (alıcıda) kullanıcının kriterleriyle karşılaştırır. Güveni eşiğin altında kalan cevaplar bulgu sayılmaz.
 
-- Kod, Jev'in okumasını boya-değişen şeması, "Ağır Hasar Kayıtlı" alanı, aynı sayfadaki emsal fiyatlar ve **kullanıcının kriterleri** (boya / değişen / tramer kabul ediyor muyum?) ile karşılaştırır.
-- Sonuç üç renkten biridir: `yeşil` · `kırmızı` · `gri`.
-- Güveni eşiğin altında kalan cevaplar bulgu sayılmaz, "belirsiz" olarak gösterilir.
+Refleksler:
+- **Alıcı:** `İlgilenirim (→)` · `Geç (←)` · `Geri al (Z)`
+- **Satıcı:** şemada bir parçaya tıklamak (durumlar arasında döner), önerilen başlığı ya da cümleleri tek tıkla kopyalamak
 
-Kullanıcının kendi refleksi de sabit bir havuzdan seçiyor: Hızlı karar modunda `İlgilenirim (→)` · `Geç (←)` · `Geri al (Z)`.
+### 3. Deneyime katkı
+**Alıcı (V1 → V2):** Renkli satırlar bilişsel yükü azaltıyor. Gerekçeli kırmızılar güveni artırıyor. "+" listesi bağlam kaybını bitiriyor (Tesler). Hızlı karar modu ve geri al ile karar hızlanıyor. Akış net bir kısa listeyle kapanıyor (Peak-End).
 
-Sinyaller:
-- Liste sayfasının yüklenmesi
-- Bir ilanın açılması
-- "+" tıklaması
-- Kriter anahtarlarının değişmesi
-- ← → tuşları
-
-### 3. Deneyime katkı (V1 → V2)
-- **Bilişsel yük azalıyor.** Liste açıldığı anda satırlar renkli, kırmızılar soluk. Göz doğrudan yeşillere gidiyor: renk, bilinçli okuma olmadan algılanan bir işaret. Fiilen karşılaştırılan aday sayısı düştüğü için Hick yasası lehe işliyor.
-- **Güven artıyor.** "Hatasız diyor ama emsallerinden %21 ucuz" ya da "hatasız diyor ama açıklamada lokal boya var" gibi tek başına fark edilmesi zor tutarsızlıklar satırın üstünde görünüyor. Bir ilan açıldığında rengi açıklama ve şemaya göre kendiliğinden güncelleniyor. Her kırmızının gerekçesi rozetin üzerine gelince görünüyor, sistem kara kutu değil. Panelde de "Satıcıya sor" için hazır bir soru veriliyor.
-- **Bağlam kaybı bitiyor.** "+" listesi neyi neden beğendiğini hatırlama yükünü kullanıcıdan alıp sisteme taşıyor (Tesler). Liste güvene göre kendini sıralıyor.
-- **Karar hızlanıyor.** Hızlı karar modu aynı anda tek bir karar istiyor, ← → ile refleksle elenebiliyor. **Geri al** olduğu için hata korkusu olmadan hızlı gidiliyor.
-- **Net bir kapanış var.** Akış "Kısa listen: 2 ilan, ekspertiz için ilk sıradakinden başla" ekranıyla bitiyor (Peak-End).
-- **Henüz ölçülmedi:** Bir aramada açılan ilan sayısı ve ilk kısa listeye ulaşma süresi, katmanlı ve katmansız kullanımda karşılaştırılarak ölçülebilir.
+**Satıcı (V2 → V3):**
+- **Belirsizlik yerine somut bir yapılacaklar listesi.** "İlanın kötü" yerine "1. Başlıktaki 'hatasız'ı kaldır (+9), 2. Gösterge fotoğrafı ekle (+3)…" deniyor. Her madde alıcının ne göreceğini söylüyor.
+- **Dürüstlük ödüllendiriliyor.** Dürüst ifade şemadan otomatik üretiliyor ("1 parça boyalı, 8.500 TL tramerli"). Tutarsızlık kalmayınca rozet veriliyor. Satıcı "hasarı söylersem satamam" korkusu yerine "doğruyu yazınca daha üstte görünürüm" geri bildirimini alıyor.
+- **İlerleme görünür.** "20. → 6." sıra tahmini ve önce/sonra puanı, düzeltmenin karşılığını gösteriyor (hedef gradyanı etkisi).
+- **Telefon trafiği azalıyor.** Eksik bilgiler için hazır cümleler veriliyor; alıcının soracağı sorular ilanda cevaplanıyor.
+- **Henüz ölçülmedi:** Rozetli ve rozetsiz ilanların favori ve mesaj sayısı, ilanın yayından satışa kadar geçen süre.
 
 ### 4. Yapay zekâ ve kaynak beyanı
-- **Claude (Anthropic):** Eklentinin kodu, testleri, örnek test sayfaları ve bu README'nin taslağı Claude ile sohbet içinde yazıldı.
-- **Jev (TypeSafe AI):** Eklentinin çalışma anındaki sınıflandırma modeli. İstek biçimi TypeSafe'in System One API dokümanlarına göre kuruldu.
+- **Claude (Anthropic):** Eklentinin ve web uygulamasının kodu, testleri, örnek test sayfaları, iş modeli sayfası ve bu README'nin taslağı Claude ile sohbet içinde yazıldı. Pazar verileri web aramasıyla bulunup kaynaklarıyla `/is-modeli` sayfasına eklendi.
+- **Jev (TypeSafe AI):** Çalışma anında metin kararlarını veren model. İstek biçimi TypeSafe'in System One API dokümanlarına göre kuruldu.
+- **Gemini (Google):** Fotoğraf koçundaki görsel model (sabit seçenekli şema ile). Jev anahtarı yoksa metin kararları için yedek.
 - **Benim kararlarım:**
   - Fikir ve platform: ders dağılımındaki Sahibinden Güven Katmanı.
   - Ek istek göndermeme kararı: Sahibinden'e ek istek atılmıyor, yalnızca açık sayfa okunuyor. Gerekçe: Sahibinden daha önce bir eklentiyi kullanım koşullarına aykırı bulup engelledi.
   - Kişisel liste ve hızlı karar modunu seçmek.
   - Jev'i (TypeSafe) seçip bakiye yüklemek ve eklentiyi gerçek bir BMW 320i ilanında denemek.
+  - 4 Aralık dersindeki geri bildirimle ürünü satıcı tarafına yönlendirmek.
+  - Satıcı tarafının biçimi: web uygulaması ve mevcut eklentiyle köprü.
+  - Dört satıcı özelliği: tutarlılık ön kontrolü, fotoğraf koçu, fiyat konumu, başlık ve açıklama koçu.
+  - Gelir modeli: freemium ve galeri paketi.
 - **Kendi mühendislik yargımla değiştirdiklerim:**
   - İlk sürüm yalnızca tek bir ilan sayfasını inceliyordu. Görev tanımına göre kapsamı liste geneline (yeşil/kırmızı satırlar ve "+" listesi) taşıma kararını ben verdim.
   - Eklentinin listedeki ilanları arka planda tek tek açması seçeneğini, Sahibinden'in bot koruması ve kullanım koşulları riski nedeniyle reddettim. Yalnızca açık sayfayı okuyan tasarımı seçtim.
@@ -89,56 +161,76 @@ Sinyaller:
 
 ## Kurulum
 
-1. Kurulum paketini indir: [**release/guven-katmani-v0.2.0.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.2.0.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte.
+### Alıcı eklentisi
+1. Kurulum paketini indir: [**release/guven-katmani-v0.3.0.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.3.0.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte olmalı.
 2. `chrome://extensions` → sağ üstte **Geliştirici modu** → **Paketlenmemiş öğe yükle** → `manifest.json` dosyasının bulunduğu klasörü seç.
-3. Açılan **Ayarlar** sayfasında Jev sağlayıcısını seç ve API anahtarını gir. Önce **Bağlantıyı test et**, sonra **Kaydet**.
-   - TypeSafe: https://console.typesafe.ai/settings/keys (girdi fiyatı milyon token başına 0,042 dolar, çıktı ücretsiz)
+3. Açılan **Ayarlar** sayfasında Jev sağlayıcısını seç ve API anahtarını gir. Önce **Bağlantıyı test et**, sonra **Kaydet**. İlan Koçu adresi varsayılan olarak `https://guven-katmani.vercel.app`; farklı bir adrese kurduysan burada değiştir.
+   - TypeSafe: https://console.typesafe.ai/settings/keys
    - Alternatifler: OpenRouter (`typesafe/jev-1.13`) ya da LM Studio + OpenJev ile yerel model
 4. Sahibinden'de bir araç ara. Satırlar renklenir. Araç çubuğundaki simgeye tıklayınca yan panel açılır.
+
+### İlan Koçu (Vercel)
+1. https://vercel.com → **Add New… → Project** → GitHub'dan `guven-katmani` deposunu içe aktar.
+2. **Root Directory:** `web`. Framework: **Other**. Build komutu yok.
+3. **Environment Variables** bölümüne şunları ekle:
+   - `JEV_API_KEY` (TypeSafe konsolundan)
+   - `GEMINI_API_KEY` (Google AI Studio'dan)
+
+   Anahtarlar yalnızca sunucuda durur; tarayıcıya ya da eklentiye hiç gitmez. İsteğe bağlı ayarlar `web/.env.example` dosyasında.
+4. **Deploy.** Proje adı `guven-katmani` olursa adres `https://guven-katmani.vercel.app` olur.
+5. Notlar:
+   - Vercel'in ücretsiz Hobby planı yalnızca kişisel ve ticari olmayan kullanım içindir. Ücret almaya başlamadan önce Pro plana geçmek gerekir.
+   - Gemini'nin ücretsiz kotasında gönderilen içerik Google'ın ürünlerini geliştirmek için kullanılabilir. Gerçek kullanıcı fotoğrafları için faturalandırması açık bir proje kullanılmalı.
 
 ## Nasıl çalışır
 
 ```
-Liste sayfası ──list-parser.js──► satırlar (başlık, fiyat, yıl, km, ilan no)
-      │                                     │  her başlık → Jev (2 soru, sabit havuz)
-      │                                     ▼
-      │        classify.js: başlık × kullanıcı kriterleri × emsal fiyat × (varsa) ilanın ayrıntılı analizi
-      │                                     ▼
-      ◄────────── yeşil / kırmızı / gri + gerekçe + "+" ──────────── service worker
-İlan sayfası ──parser.js──► başlık, açıklama cümleleri, şema → Jev (7 soru) → compare.js → bulgular + puan
+ALICI (eklenti)
+Liste sayfası ──list-parser.js──► satırlar ──► Jev (başlık başına 2 soru) ──► classify.js ──► yeşil / kırmızı / gri
+İlan sayfası  ──parser.js──► başlık, açıklama, şema ──► Jev (7 soru) ──► compare.js ──► bulgular + puan
+      │ "Emsal olarak gönder" / "Benim ilanım"  (veri adresin # kısmında)
+      ▼
+SATICI (web/, Vercel)
+koc.html ──► /api/check        ─► compare.js (eklentiyle aynı motor) + satıcı düzeltmeleri
+         ──► /api/text-coach   ─► eksik bilgi, başlık kontrolleri, hazır cümleler
+         ──► /api/photo        ─► Gemini (sabit şema) ─► açı, kalite, kapak, sıra
+         └─► tarayıcıda: fiyat konumu, liste çekiciliği sırası, ilan puanı, yapılacaklar
 ```
 
-- **Sahibinden'e hiçbir ek istek gönderilmez.** Yalnızca kullanıcının zaten açtığı sayfa okunur. Metinler sadece seçilen Jev sağlayıcısına gider.
-- **Önbellek:** Aynı başlık için Jev'e ikinci kez gidilmez, ilan sonuçları 24 saat saklanır.
-- **Kriterler** (panelde "Kriterlerim"): boya / değişen / tramer kabul ediyor musun, kırmızılar soluklaştırılsın mı. Ağır hasar ve tutarsızlık her zaman kırmızıdır.
-- **Gri neden var?** Başlıkta hasar bilgisi olmayan bir ilanı yeşil yapmak yanıltıcı olur, kırmızı yapmak da haksızlık. İlanı açınca ayrıntılı analiz yapılır ve rengi güncellenir.
+- **Aynı motor iki yerde.** `extension/src/background/` altındaki saf modüller `node scripts/sync-shared.mjs` ile `web/public/shared/ext/` klasörüne kopyalanır. Test, kopyaların güncel olduğunu denetler.
+- **Sahibinden'e hiçbir ek istek gönderilmez.** Yalnızca kullanıcının zaten açtığı sayfa okunur.
+- **Taslak ve emsaller** yalnızca satıcının tarayıcısında (localStorage) durur. Sunucu istekleri işler, kaydetmez. Basit bir istek sınırı (IP başına 10 dakikada belirli sayıda istek) uygulanır.
 
 ## Bilinen sınırlar
-- Liste rengi **yalnızca başlığa** dayanır, açıklamadaki tutarsızlık ancak ilan açılınca görülür. Bu, Sahibinden'e ek istek göndermeme kararının bedeli.
-- Liste okuyucu gerçek Sahibinden arama sonuçlarında (tablo görünümü) denendi. Galeri görünümü desteklenmiyor. Sayfa yapısı değişirse `extension/src/content/list-parser.js` ve `parser.js` güncellenmeli.
-- Boya-değişen şeması gerçek ilan sayfasında henüz okunamıyor. Seçici güncellemesi bekliyor.
-- Jev'in Türkçe kalibrasyonu ölçülmedi. Fotoğraflar incelenmiyor.
+- Liste rengi **yalnızca başlığa** dayanır; açıklamadaki tutarsızlık ancak ilan açılınca görülür. Bu, Sahibinden'e ek istek göndermeme kararının bedeli.
+- Liste okuyucu gerçek Sahibinden arama sonuçlarında (tablo görünümü) denendi. Galeri görünümü desteklenmiyor.
+- Boya-değişen şeması gerçek ilan sayfasında henüz okunamıyor. Bu yüzden "Benim ilanım" köprüsünde şema boş gelebilir; satıcı şemayı İlan Koçu'nda işaretler.
+- İlan Koçu'ndaki sıra tahmini Sahibinden'in sıralama algoritması değildir. Fiyat bantları ilan fiyatlarına dayanır.
+- Ödeme, kullanıcı hesabı ve ücretsiz kota henüz yok; demo sürümünde bütün özellikler açık.
+- Jev'in Türkçe kalibrasyonu ve fotoğraf modelinin doğruluğu henüz elle etiketlenmiş verilerle ölçülmedi.
 
 ## Geliştirme
 ```bash
 npm install && npx playwright install chromium
-npm test        # birim + okuyucu + liste + uçtan uca (sahte Jev sunucusuyla, gerçek Chromium'da)
-npm run mock    # sahte Jev: http://127.0.0.1:8787/v1/systemone
+npm test         # bütün testler: birim, okuyucu, liste, satıcı motorları, API, eklenti e2e (köprü dahil), İlan Koçu e2e
+npm run dev      # İlan Koçu: http://127.0.0.1:3000 (anahtarlar için web/.env.example'a bak)
+npm run sync     # eklentideki motorları web/public/shared/ext/ klasörüne kopyalar
+npm run mock     # sahte Jev: http://127.0.0.1:8787/v1/systemone
 ```
+Testler gerçek anahtar gerektirmez: sahte bir Jev sunucusu (`test/mock-jev-server.mjs`) ve renklerden açı ile ışığı "okuyan" sahte bir Gemini sunucusu (`test/mock_gemini.py`, Python + Pillow) kullanılır.
 
 ```
-extension/
-  manifest.json
-  src/content/list-parser.js   liste satırı okuyucu
-  src/content/list.js          satırları boyar, "+" butonu
-  src/content/parser.js        ilan sayfası okuyucu
-  src/content/content.js       ilan sayfası, cümle vurgulama
-  src/background/list-questions.js   başlık soruları (sabit havuz)
-  src/background/classify.js   yeşil/kırmızı/gri kararı, puan, sıralama
-  src/background/questions.js  ilan soruları
-  src/background/compare.js    ilan içi tutarsızlık kuralları
-  src/background/jev-client.js System One istemcisi
-  src/background/service-worker.js
-  src/sidepanel/               Bu ilan · Bu sayfa · Listem · Hızlı karar
-test/                          testler, sahte Jev, örnek sayfalar
+extension/                     alıcı eklentisi (Manifest V3)
+  src/content/                 liste ve ilan sayfası okuyucuları
+  src/background/              Jev soruları, karşılaştırma motoru, sınıflandırma, service worker
+  src/sidepanel/               Bu ilan · Bu sayfa · Listem · Hızlı karar (+ İlan Koçu düğmeleri)
+  src/shared/bridge.js         eklenti → İlan Koçu veri köprüsü
+web/                           İlan Koçu (Vercel kök dizini)
+  api/                         check · text-coach · photo · health (sunucu fonksiyonları)
+  lib/                         Jev ve Gemini istemcileri, istek doğrulama ve sınırı
+  public/                      index · koc · fiyatlandirma · is-modeli sayfaları
+  public/shared/seller/        satıcı motorları: tutarlılık, metin, fotoğraf, fiyat, sıra, rapor
+  public/shared/ext/           eklenti motorlarının otomatik kopyası
+scripts/sync-shared.mjs
+test/                          testler, sahte Jev ve Gemini, örnek sayfalar ve fotoğraflar
 ```

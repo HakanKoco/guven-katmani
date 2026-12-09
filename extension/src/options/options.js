@@ -1,4 +1,4 @@
-import { PROVIDERS, getSettings, saveSettings } from "../shared/config.js";
+import { PROVIDERS, DEFAULT_SETTINGS, getSettings, saveSettings } from "../shared/config.js";
 
 const $ = (id) => document.getElementById(id);
 const fields = ["provider", "apiKey", "url", "model", "autoAnalyze", "highlightInPage"];
@@ -21,6 +21,7 @@ function readForm(base) {
     model: $("model").value.trim(),
     autoAnalyze: $("autoAnalyze").checked,
     highlightInPage: $("highlightInPage").checked,
+    webAppUrl: ($("webAppUrl").value.trim() || DEFAULT_SETTINGS.webAppUrl).replace(/\/+$/, ""),
   };
 }
 
@@ -31,6 +32,7 @@ function writeForm(s) {
   $("model").value = s.model;
   $("autoAnalyze").checked = s.autoAnalyze;
   $("highlightInPage").checked = s.highlightInPage;
+  $("webAppUrl").value = s.webAppUrl;
   updateKeyRow();
 }
 
@@ -76,6 +78,7 @@ async function init() {
     const next = readForm(current);
     try {
       if (!next.url) throw new Error("Adres boş olamaz.");
+      if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(next.webAppUrl)) throw new Error("İlan Koçu adresi https:// ile başlamalı.");
       await ensureHostPermission(next.url);
       await saveSettings(next);
       current = next;

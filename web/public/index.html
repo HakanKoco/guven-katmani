@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Güven Katmanı · İlan Koçu</title>
+  <meta name="description" content="İkinci el araç ilanını yayınlamadan önce kontrol eden koç: tutarlılık, fotoğraf, fiyat ve eksik bilgi. Dürüst ilan öne çıkar.">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Güven Katmanı ana sayfa">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1f7a68"/><circle cx="14" cy="14" r="7" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M19 19l6 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M10.6 14.2l2.3 2.3 4.3-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Güven Katmanı
+      </a>
+      <nav class="nav" aria-label="Ana menü">
+        <a href="/koc">İlan Koçu</a>
+        <a href="/fiyatlandirma">Fiyatlandırma</a>
+        <a href="/is-modeli">İş modeli</a>
+        <a href="https://github.com/HakanKoco/guven-katmani">Alıcılar için eklenti</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Arabanı dürüstçe, daha hızlı sat.</h1>
+          <p class="lead">İlan Koçu, ilanını yayınlamadan önce bir alıcının gözüyle kontrol eder: başlık ile şema çelişiyor mu, fotoğraflar yeterli mi, fiyat emsallerin neresinde, alıcının soracağı bilgiler eksik mi.</p>
+          <div class="ctas">
+            <a class="btn" href="/koc">İlanımı kontrol et</a>
+            <a class="btn ghost" href="#nasil">Neye bakıyor?</a>
+          </div>
+          <p class="small muted" style="margin-top:16px">İlk kontrol ücretsiz. Fotoğraflarına filtre uygulanmaz, hasar gizlenmez.</p>
+        </div>
+        <div class="showcase" aria-label="Örnek rapor">
+          <svg id="heroDiagram"></svg>
+          <div class="legend" id="heroLegend"></div>
+          <div class="ticket">
+            <span class="small muted">İlan puanı</span>
+            <b><span class="from">58</span>86</b>
+            <p>Başlık şemayla uyumlu hale geldi, kapak fotoğrafı yeniden çekildi.</p>
+          </div>
+          <div class="ticket left">
+            <span class="small muted">Liste çekiciliği sırası</span>
+            <b><span class="from">14.</span>4.</b>
+            <p>Aynı aramadaki 24 ilan arasında, tahmini.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="nasil">
+      <div class="wrap">
+        <h2>Neye bakıyor?</h2>
+        <p class="lead">Dört kontrol, her biri alıcının ilanını açtığında sorduğu bir soruya cevap veriyor.</p>
+        <div class="checks" role="table" aria-label="Kontroller">
+          <div class="area" role="rowheader">Tutarlılık</div>
+          <div role="cell">Başlık, açıklama, boya-değişen şeması ve ağır hasar kaydı birbirini tutuyor mu?</div>
+          <div class="example" role="cell">Örnek bulgu: <q>Başlık "hatasız" diyor ama şemada sol ön kapı boyalı.</q> Düzeltme: dürüst ifade "1 parça boyalı".</div>
+
+          <div class="area" role="rowheader">Fotoğraf</div>
+          <div role="cell">Kapak için doğru açı var mı, ışık ve netlik yeterli mi, alıcının görmek istediği açılar eksik mi?</div>
+          <div class="example" role="cell">Örnek bulgu: <q>Gösterge fotoğrafı yok; kapak karanlık.</q> Düzeltme: gün ışığında ön çapraz açıdan yeniden çek.</div>
+
+          <div class="area" role="rowheader">Fiyat</div>
+          <div role="cell">Fiyatın aynı aramadaki emsal ilanların neresinde?</div>
+          <div class="example" role="cell">Örnek bulgu: <q>Emsallerin %88'inden pahalı.</q> Dengeli bant ve km'ye göre gerekçe gösterilir.</div>
+
+          <div class="area" role="rowheader">Başlık ve açıklama</div>
+          <div role="cell">Alıcının telefonda soracağı bilgiler yazılı mı?</div>
+          <div class="example" role="cell">Örnek bulgu: <q>Tramer ve bakım geçmişi yok.</q> Boşluklarını doldurabileceğin hazır cümleler verilir.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap principles">
+        <div>
+          <h2>Dürüst ilan öne çıkar</h2>
+          <p class="lead" style="margin-top:12px">Alıcılar artık ilanları Güven Katmanı eklentisiyle tarıyor: tutarsız ilanlar listede kırmızı görünüyor. İlan Koçu, ilanın yeşil görünmesini sağlamanın tek yolunu öğretiyor: doğruyu net yazmak.</p>
+        </div>
+        <ul>
+          <li><b>Fotoğrafa filtre yok.</b> Koç yalnızca yeniden çekmeyi, kapak seçmeyi ve sıralamayı önerir.</li>
+          <li><b>Hasar saklatılmaz.</b> Boyalı parçayı göstermeni ve başlıkta doğru yazmanı ister; bu, alıcının güvenini artırır.</li>
+          <li><b>Model yazı yazmaz.</b> Kararlar sabit seçeneklerden verilir (Jev, System One). Öneriler hazır şablonlardır, uydurma cümle yoktur.</li>
+          <li><b>Fotoğrafların bizde kalmaz.</b> Küçültülüp yalnızca görsel modele gönderilir; Güven Katmanı sunucusunda kaydedilmez.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap principles">
+        <div>
+          <h2>Galeriler için</h2>
+          <p class="lead" style="margin-top:12px">Ayda onlarca ilan veren galeriler için toplu kontrol ve aylık paket. Tutarlı ilan rozeti, müşteriye "bu ilanda sürpriz yok" demenin kısa yolu.</p>
+        </div>
+        <div>
+          <a class="btn ghost" href="/fiyatlandirma">Paketleri gör</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Güven Katmanı, MYAZ381 Deneyim Mühendisliği dersi için geliştirilen bir MVP'dir.</span>
+      <span><a href="/is-modeli">İş modeli</a> &nbsp; <a href="https://github.com/HakanKoco/guven-katmani">Kaynak kod</a></span>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { renderDiagram, legendHTML } from "/assets/diagram.js";
+    renderDiagram(document.getElementById("heroDiagram"), {
+      "Sol Ön Kapı": "boyali",
+      "Motor Kaputu": "lokalBoyali",
+      "Sağ Arka Çamurluk": "degisen",
+    });
+    document.getElementById("heroLegend").innerHTML = legendHTML();
+  </script>
+</body>
+</html>

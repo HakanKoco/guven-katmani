@@ -1,0 +1,9 @@
+{
+  "name": "guven-katmani-web",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node dev-server.mjs"
+  }
+}

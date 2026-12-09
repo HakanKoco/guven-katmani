@@ -40,6 +40,8 @@ export const DEFAULT_SETTINGS = {
   noulYes: 0.7,
   noulNo: 0.3,
   cacheHours: 24,
+  // Satıcı tarafı: İlan Koçu web uygulaması
+  webAppUrl: "https://guven-katmani.vercel.app",
 };
 
 export async function getSettings() {

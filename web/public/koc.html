@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>İlan Koçu · Güven Katmanı</title>
+  <meta name="description" content="İkinci el araç ilanını yayınlamadan önce tutarlılık, fotoğraf, fiyat ve eksik bilgi açısından kontrol et.">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Güven Katmanı ana sayfa">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1f7a68"/><circle cx="14" cy="14" r="7" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M19 19l6 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M10.6 14.2l2.3 2.3 4.3-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Güven Katmanı
+      </a>
+      <nav class="nav" aria-label="Ana menü">
+        <a href="/koc" aria-current="page">İlan Koçu</a>
+        <a href="/fiyatlandirma">Fiyatlandırma</a>
+        <a href="/is-modeli">İş modeli</a>
+        <a href="https://github.com/HakanKoco/guven-katmani">Alıcılar için eklenti</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap coach">
+    <div>
+      <h1>İlanını kontrol et</h1>
+      <p class="muted" style="margin:8px 0 20px">Bilgileri doldur, fotoğrafları ekle, sonra "İlanımı kontrol et" de. Taslağın yalnızca bu tarayıcıda saklanır.</p>
+      <div id="health"></div>
+      <div id="imported"></div>
+
+      <form id="form" novalidate>
+        <section class="panel" aria-labelledby="s1">
+          <h2 id="s1"><span class="stepno">1</span>Araç ve ilan metni</h2>
+          <p class="hint">Sahibinden'de yayınladığın (ya da yayınlayacağın) bilgilerin aynısı.</p>
+          <div class="field">
+            <label for="model">Marka, model ve paket</label>
+            <input id="model" name="model" type="text" placeholder="BMW 320i M Sport" autocomplete="off">
+          </div>
+          <div class="grid3">
+            <div class="field"><label for="year">Yıl</label><input id="year" name="year" type="text" inputmode="numeric" placeholder="2021"></div>
+            <div class="field"><label for="km">Kilometre</label><input id="km" name="km" type="text" inputmode="numeric" placeholder="48.000"></div>
+            <div class="field"><label for="price">Fiyat (TL)</label><input id="price" name="price" type="text" inputmode="numeric" placeholder="2.950.000"></div>
+          </div>
+          <div class="field">
+            <label for="title">İlan başlığı</label>
+            <input id="title" name="title" type="text" maxlength="200" placeholder="Sahibinden 2021 BMW 320i M Sport hatasız">
+          </div>
+          <div class="field">
+            <label for="description">Açıklama</label>
+            <textarea id="description" name="description" maxlength="8000" placeholder="Aracın durumu, bakım geçmişi, boya-değişen ve tramer bilgisi…"></textarea>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="s2">
+          <h2 id="s2"><span class="stepno">2</span>Hasar bilgisi</h2>
+          <p class="hint">Şemada parçaya tıkla: orijinal → lokal boyalı → boyalı → değişen. Ekspertiz raporundakiyle aynı işaretle.</p>
+          <div class="damage">
+            <div>
+              <svg id="diagram"></svg>
+              <div class="legend" id="legend"></div>
+            </div>
+            <div>
+              <div class="summary" id="damageSummary" aria-live="polite"></div>
+              <fieldset class="field" style="margin-top:16px">
+                <legend>Ağır hasar kayıtlı mı?</legend>
+                <div class="seg">
+                  <label><input type="radio" name="agirHasar" value="Hayır"><span>Hayır</span></label>
+                  <label><input type="radio" name="agirHasar" value="Evet"><span>Evet</span></label>
+                </div>
+              </fieldset>
+              <fieldset class="field">
+                <legend>Tramer kaydı</legend>
+                <div class="seg">
+                  <label><input type="radio" name="tramerDurum" value="yok"><span>Yok</span></label>
+                  <label><input type="radio" name="tramerDurum" value="var"><span>Var</span></label>
+                  <label><input type="radio" name="tramerDurum" value="bilinmiyor"><span>Bilmiyorum</span></label>
+                </div>
+              </fieldset>
+              <div class="field" id="tramerTutarField" hidden>
+                <label for="tramerTutar">Tramer tutarı (TL)</label>
+                <input id="tramerTutar" name="tramerTutar" type="text" inputmode="numeric" placeholder="12.500">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="s3">
+          <h2 id="s3"><span class="stepno">3</span>Fotoğraflar</h2>
+          <p class="hint">En az 8 fotoğraf önerilir. Fotoğraflar 1024 piksele küçültülüp görsel modele gönderilir; sunucumuzda kaydedilmez.</p>
+          <div class="drop" id="drop">
+            <p><b>Fotoğrafları buraya sürükle</b> ya da</p>
+            <p style="margin-top:8px"><label class="btn small ghost" for="photoInput">Fotoğraf seç</label></p>
+            <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+          </div>
+          <div class="thumbs" id="thumbs"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="s4">
+          <h2 id="s4"><span class="stepno">4</span>Emsal ilanlar</h2>
+          <p class="hint">Fiyat konumu ve liste sırası tahmini için aynı aramadaki diğer ilanlar gerekir.</p>
+          <div id="competitors"></div>
+        </section>
+
+        <div class="panel">
+          <button class="btn analyze" id="analyzeBtn" type="submit">İlanımı kontrol et</button>
+          <p class="small muted" style="margin-top:10px">Bu demo sürümünde bütün kontroller ücretsiz açık.</p>
+          <p class="small" style="margin-top:6px; display:flex; gap:16px; flex-wrap:wrap"><button type="button" class="linkbtn" id="sampleBtn">Örnek ilanla dene</button><button type="button" class="linkbtn" id="resetBtn">Formu temizle</button></p>
+        </div>
+      </form>
+    </div>
+
+    <aside class="sticky" aria-labelledby="reportTitle">
+      <section class="panel" id="report" aria-live="polite">
+        <h2 id="reportTitle">Rapor</h2>
+        <p class="hint">Kontrolden sonra ilan puanın, alıcının göreceği sorunlar ve etkisine göre sıralı yapılacaklar burada çıkar.</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Liste sırası ve fiyat konumu, aynı aramadaki ilan fiyatlarına göre tahmindir; Sahibinden'in sıralama algoritması ya da gerçekleşen satış fiyatları değildir.</span>
+      <span><a href="/is-modeli">İş modeli</a> &nbsp; <a href="https://github.com/HakanKoco/guven-katmani">Kaynak kod</a></span>
+    </div>
+  </footer>
+
+  <script type="module" src="/assets/koc.js"></script>
+</body>
+</html>

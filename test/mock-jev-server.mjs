@@ -30,6 +30,19 @@ function damageOf(text) {
   return "yok";
 }
 
+// İlan Koçu açıklama kalemleri
+const INFO_RE = {
+  boya_degisen: /boya|değişen|orijinal|orjinal/,
+  tramer: /tramer/,
+  agir_hasar: /ağır hasar|kaza/,
+  bakim: /bakım|servis/,
+  ekspertiz: /ekspertiz/,
+  kullanim: /sahib|şehir içi|uzun yol/,
+  lastik: /lastik/,
+  muayene: /muayene/,
+  donanim: /paket|sunroof|cam tavan|navigasyon|donanım/,
+};
+
 // Liste başlıkları için (Güven Katmanı)
 function titleDamage(text) {
   const t = lower(text);
@@ -74,9 +87,16 @@ export function answer(body) {
         const i = sentences.findIndex((s) => damageOf(s) !== "yok");
         out[name] = choice(i >= 0 ? `c${i + 1}` : "yok", q.criteria); break;
       }
+      case "baslik_abarti": out[name] = noul(/acil|kaçmaz|fırsat|çok temiz/.test(lower(st.baslik)) ? 0.85 : 0.1); break;
       case "baslik_hasar": out[name] = choice(titleDamage(st.baslik), q.criteria); break;
       case "baslik_tramer": out[name] = choice(titleTramer(st.baslik), q.criteria); break;
-      default: out[name] = q.type === "noul" ? noul(0.97) : choice(Object.keys(q.criteria || { yok: 1 })[0], q.criteria || { yok: 1 });
+      default:
+        if (name.startsWith("info_")) {
+          const re = INFO_RE[name.slice(5)];
+          out[name] = noul(re && re.test(lower(desc)) ? 0.92 : 0.06);
+          break;
+        }
+        out[name] = q.type === "noul" ? noul(0.97) : choice(Object.keys(q.criteria || { yok: 1 })[0], q.criteria || { yok: 1 });
     }
   }
   return { model: body.model || "mock-jev", answers: out, usage: { input_tokens: JSON.stringify(body.state).length / 4 | 0, output_tokens: 0 } };

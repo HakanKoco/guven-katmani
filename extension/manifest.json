@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Güven Katmanı · İlan Denetçisi",
   "short_name": "Güven Katmanı",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Sahibinden araç listesinde ilanları kriterlerine göre yeşil/kırmızı işaretler, tutarsızlıkları Jev (System One) ile bulur.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "sidePanel"],

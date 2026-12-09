@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import assert from "node:assert/strict";
 import { startServer } from "./mock-jev-server.mjs";
+import { startDevServer } from "../web/dev-server.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PW_PATH || "playwright");
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -22,6 +23,7 @@ const FIXTURES = {
 const urlFor = (no) => `https://www.sahibinden.com/ilan/vasita-otomobil-test-${no}/detay`;
 
 const server = await startServer(8787);
+const web = await startDevServer(3010); // İlan Koçu (satıcı tarafı), köprü testi için
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), "ext-"));
 const context = await chromium.launchPersistentContext(userDir, {
   channel: "chromium",
@@ -45,6 +47,9 @@ await context.route("https://www.sahibinden.com/**", (route) => {
   route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: fs.readFileSync(path.join(root, "test/fixtures", file)) });
 });
 
+await context.route("https://fonts.googleapis.com/**", (route) => route.abort());
+await context.route("https://fonts.gstatic.com/**", (route) => route.abort());
+
 let [sw] = context.serviceWorkers();
 if (!sw) sw = await context.waitForEvent("serviceworker");
 const extId = sw.url().split("/")[2];
@@ -63,6 +68,7 @@ const setSettings = (s) => sw.evaluate((s) => chrome.storage.local.set({ setting
 const baseSettings = {
   provider: "custom", apiKey: "", url: "http://127.0.0.1:8787/v1/systemone", model: "mock-jev",
   autoAnalyze: true, highlightInPage: true, choiceMinConfidence: 0.6, noulYes: 0.7, noulNo: 0.3, cacheHours: 24,
+  webAppUrl: "http://127.0.0.1:3010",
 };
 await setSettings(baseSettings);
 
@@ -194,6 +200,19 @@ const counts = await sp.$$eval(".counts .c b", (els) => els.map((e) => e.textCon
 assert.deepEqual(counts, ["3", "5", "2"]);
 await sp.screenshot({ path: path.join(out, "panel-bu-sayfa.png"), fullPage: true });
 
+// Satıcı köprüsü 1: bu sayfadaki ilanları emsal olarak İlan Koçu'na gönder
+{
+  const [coach] = await Promise.all([context.waitForEvent("page"), sp.click("button:has-text(\"Emsal olarak İlan Koçu'na gönder\")")]);
+  await coach.waitForSelector("#imported .notice", { timeout: 10000 });
+  assert.match(await coach.textContent("#imported"), /10 emsal ilan eklentiden alındı/);
+  assert.equal(new URL(coach.url()).hash, "", "veri adresten temizlenmeli");
+  const comps = await coach.evaluate(() => JSON.parse(localStorage.getItem("gk-koc-rakipler-v1")));
+  assert.equal(comps.rows.length, 10);
+  assert.ok(comps.rows.some((r) => r.t && r.t.hasar), "başlık okumaları da taşınmalı");
+  await coach.close();
+  console.log("köprü: liste → İlan Koçu emsalleri OK");
+}
+
 // r3'ü aç: ayrıntılı analiz "hatasız ama lokal boya + tramer" bulur → listede kırmızıya döner
 const r3 = await context.newPage();
 await r3.goto("https://www.sahibinden.com/ilan/vasita-otomobil-bmw-1400000003/detay");
@@ -201,6 +220,24 @@ const r3tab = await tabIdFor("https://www.sahibinden.com/ilan/vasita-otomobil-bm
 const r3st = await waitState(r3tab, ["done", "error"]);
 assert.equal(r3st.status, "done", r3st.error);
 await waitRow("1400000003", "itd-kirmizi");
+
+// Satıcı köprüsü 2: "Benim ilanım" → ilan bilgileri ve şema İlan Koçu formuna gelir
+{
+  const p3 = await context.newPage();
+  await p3.setViewportSize({ width: 380, height: 900 });
+  await p3.goto(`chrome-extension://${extId}/src/sidepanel/panel.html?tab=${r3tab}`);
+  await p3.waitForSelector("button:has-text(\"Benim ilanım\")");
+  const [coach] = await Promise.all([context.waitForEvent("page"), p3.click("button:has-text(\"Benim ilanım\")")]);
+  await coach.waitForSelector("#imported .notice", { timeout: 10000 });
+  assert.equal(await coach.inputValue("#title"), r3st.listing.title);
+  const draft = await coach.evaluate(() => JSON.parse(localStorage.getItem("gk-koc-taslak-v1")));
+  const want = [...(r3st.listing.damage.lokalBoyali || []), ...(r3st.listing.damage.boyali || []), ...(r3st.listing.damage.degisen || [])].length;
+  assert.equal(Object.keys(draft.parts).length, want, JSON.stringify({ parts: draft.parts, damage: r3st.listing.damage }));
+  await coach.screenshot({ path: path.join(out, "koc-eklentiden.png") });
+  await coach.close();
+  await p3.close();
+  console.log("köprü: ilan → İlan Koçu taslağı OK");
+}
 await r3.close();
 
 // Kriter değişikliği panelden: boya kabul → "2 parça boyalı" yeşile döner
@@ -243,3 +280,4 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
 console.log("e2e: tüm senaryolar geçti");
 await context.close();
 server.close();
+web.close();

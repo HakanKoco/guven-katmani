@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>İş modeli · Güven Katmanı</title>
+  <meta name="description" content="Güven Katmanı iş modeli: değer önerisi, segmentler, gelir modeli, birim maliyet, riskler ve yol haritası.">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Güven Katmanı ana sayfa">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1f7a68"/><circle cx="14" cy="14" r="7" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M19 19l6 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M10.6 14.2l2.3 2.3 4.3-4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Güven Katmanı
+      </a>
+      <nav class="nav" aria-label="Ana menü">
+        <a href="/koc">İlan Koçu</a>
+        <a href="/fiyatlandirma">Fiyatlandırma</a>
+        <a href="/is-modeli" aria-current="page">İş modeli</a>
+        <a href="https://github.com/HakanKoco/guven-katmani">Alıcılar için eklenti</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="doc">
+    <div class="wrap">
+      <h1>İş modeli</h1>
+      <p class="lead">Güven Katmanı iki taraflı bir güven ürünü: alıcı tarafında ücretsiz bir tarayıcı eklentisi, satıcı tarafında ücretli bir ilan koçu. Para satıcı tarafından gelir; alıcı eklentisi talebi yaratır.</p>
+
+      <h2>Problem</h2>
+      <p>İkinci el araç ilanlarında alıcı satıcının beyanına güvenemiyor: başlıkta "hatasız" yazan bir ilanın şemasında boyalı parça çıkabiliyor. Alıcı bu yüzden her ilanı uzun uzun okuyor, telefonla soruyor, çoğu ilanı eliyor. Dürüst satıcı ise ilanını neden kimsenin aramadığını bilmiyor: fotoğraf mı kötü, fiyat mı yüksek, eksik bilgi mi var?</p>
+      <p>Pazar büyük ve güven belirleyici. 2025'te ikinci el otomobil pazarı 7,5 milyon adedi aşarak rekor kırdı; her sıfır otomobile karşılık yaklaşık 7 ikinci el otomobil el değiştirdi. VavaCars'tan Serdıl Gözelekli 2025'i ikinci el pazarında "güven ve şeffaflığın her zamankinden daha belirleyici olduğu" bir yıl olarak tanımladı.</p>
+
+      <h2>Değer önerisi</h2>
+      <div class="callout"><b>Satıcıya:</b> İlanını yayınlamadan önce bir alıcının gözüyle kontrol et; dürüstçe düzelt, daha hızlı sat.<br><b>Alıcıya:</b> Listede hangi ilanın tutarlı olduğunu ilanı açmadan gör.</div>
+      <p>Ürünün ince katmanı dört kontrolden oluşur: tutarlılık, fotoğraf, fiyat konumu ve eksik bilgi. Model metin üretmez; sabit seçeneklerden karar verir, öneriler hazır şablonlardır. Fotoğrafa filtre uygulanmaz, hasar gizletilmez. Bu ilke ürünün kendisidir: Güven Katmanı'nda yeşil görünmenin tek yolu doğruyu net yazmaktır.</p>
+
+      <h2>Müşteri segmentleri</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Segment</th><th>İhtiyaç</th><th>Ödeme biçimi</th></tr></thead>
+        <tbody>
+          <tr><td>Bireysel satıcı</td><td>Yılda bir araç satar; ilanın neden ilgi görmediğini bilmez.</td><td>İlan başına</td></tr>
+          <tr><td>Galeri</td><td>Ayda onlarca ilan verir; zaman ve müşteri güveni önemli.</td><td>Aylık paket</td></tr>
+          <tr><td>Alıcı</td><td>Listeyi hızlı ve güvenle elemek ister.</td><td>Ücretsiz (talebi yaratır)</td></tr>
+          <tr><td>İleride: ilan platformları, ekspertiz firmaları</td><td>Güvenilir ilan, daha az şikâyet; sertifikalı ilan.</td><td>B2B lisans, ortaklık</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2>Gelir modeli: freemium ve galeri paketi</h2>
+      <ul>
+        <li><b>Ücretsiz:</b> tutarlılık kontrolü, fiyat özeti, 3 fotoğraf. Amaç: ilk değeri hemen göstermek.</li>
+        <li><b>İlan paketi, 149 TL:</b> tam koçluk, liste sırası tahmini, Tutarlı ilan rozeti, 30 gün yeniden kontrol.</li>
+        <li><b>Galeri, 1.490 TL/ay (50 ilan)</b> ve <b>Galeri Pro, 3.490 TL/ay (200 ilan, 5 kişi):</b> toplu kontrol ve ekip hesabı.</li>
+        <li><b>Satış kanıtı iadesi:</b> satış belgesini yükleyen satıcıya 20 TL. Bu hem sadakat hem de ürünün öğrenme verisidir.</li>
+      </ul>
+      <p>Fiyatlar öneridir. Bireysel fiyat, satıcının araç başına kazandığı ya da kaybetmekten kaçındığı tutarın çok küçük bir kesridir: BETAM'a göre 2026 şubatında satılık ikinci el otomobilin ortalama fiyatı 1,16 milyon TL'ydi. Bu fiyatta yüzde 1'lik fark bile 11 bin TL'yi aşar.</p>
+
+      <h2>Birim maliyet</h2>
+      <p>Bir ilan kontrolünün maliyeti çok düşüktür, çünkü kararlar küçük ve sabit seçenekli sorulardır:</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Kalem</th><th>Kaynak</th><th class="num">Yaklaşık</th></tr></thead>
+        <tbody>
+          <tr><td>Metin kararları (tutarlılık ve açıklama, 2 istek)</td><td>Jev: milyon girdi token başına 0,042 dolar, çıktı ücretsiz</td><td class="num">0,001 doların altında</td></tr>
+          <tr><td>Fotoğraf analizi (20 fotoğrafa kadar)</td><td>Gemini görsel model, enum şeması</td><td class="num">ilan başına birkaç kuruş (varsayım)</td></tr>
+          <tr><td>Barındırma</td><td>Vercel (ticari kullanımda ücretli plan gerekir)</td><td class="num">sabit aylık gider</td></tr>
+        </tbody>
+      </table></div>
+      <p>Değişken maliyet ilan başına liranın çok altında kaldığı için brüt marj yüksektir. Asıl gider müşteri edinimi ve sabit altyapıdır.</p>
+
+      <h2>Kanallar ve büyüme döngüsü</h2>
+      <ol>
+        <li>Alıcılar ücretsiz Güven Katmanı eklentisiyle listede tutarlı ve tutarsız ilanları görür.</li>
+        <li>Satıcılar ilanlarının kırmızı görünmesini istemez; İlan Koçu ile düzeltir ve rozet alır.</li>
+        <li>Rozetli ilanlar alıcıya güven verir, daha çok alıcı eklentiyi kurar.</li>
+        <li>Satış kanıtları, hangi önerilerin işe yaradığını öğretir; öneriler iyileşir.</li>
+      </ol>
+      <p>Galerilere doğrudan satış ve ekspertiz firmalarıyla ortaklık (rozet ile ekspertiz raporunu birleştirmek) ikinci kanaldır.</p>
+
+      <h2>Riskler ve önlemler</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Risk</th><th>Önlem</th></tr></thead>
+        <tbody>
+          <tr><td>Platform kendi benzer ürününü yapar (doping, ekspertiz).</td><td>Platformdan bağımsız, birden çok ilan sitesine uygulanabilir tasarım; B2B lisans seçeneği.</td></tr>
+          <tr><td>Platformun kullanım koşulları ve otomatik erişim.</td><td>Eklenti yalnızca kullanıcının açtığı sayfayı okur, ek istek göndermez.</td></tr>
+          <tr><td>Modelin yanılması.</td><td>Elle etiketlenmiş ilanlarla düzenli tutarlılık ölçümü; güveni eşiğin altındaki kararlar "belirsiz" gösterilir, bulgu sayılmaz.</td></tr>
+          <tr><td>Rozetin kötüye kullanılması.</td><td>Sonraki adım: doğrulanabilir rozet sayfası (ilan numarası ve kontrol tarihiyle).</td></tr>
+          <tr><td>Satıcının hasarı saklamak istemesi.</td><td>Ürün bunu desteklemez: filtre yok, gizleme yok; ilke açıkça yazılı.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2>Ölçülecekler</h2>
+      <ul>
+        <li>Kontrol öncesi ve sonrası ilan puanı</li>
+        <li>Rozetli ilanların favori ve mesaj sayısı, rozetsizlerle kıyasla</li>
+        <li>İlanın yayından satışa kadar geçen süre (satış kanıtlarından)</li>
+        <li>Ücretsizden ücretliye geçiş oranı</li>
+      </ul>
+
+      <h2>Yol haritası</h2>
+      <ol>
+        <li>Şimdi: İlan Koçu MVP'si ve alıcı eklentisi.</li>
+        <li>Ödeme ve kullanıcı hesabı, ücretsiz kotanın uygulanması.</li>
+        <li>Doğrulanabilir Tutarlı ilan rozeti.</li>
+        <li>Galeri paneli: toplu kontrol, ilan listesi, ekip.</li>
+        <li>Satıcının tek bir videosundan alıcı sorularına cevap ("kış lastiği var mı?").</li>
+        <li>Fiyat danışmanlığı için PriceQuest'in "amirale sor" fikriyle ortak çalışma.</li>
+      </ol>
+
+      <h2>Kaynaklar</h2>
+      <ul class="small">
+        <li><a href="https://www.cnnturk.com/otomobil/turkiyede-her-sifir-otomobile-karsilik-7-ikinci-el-otomobil-satiliyor-2386229">CNN Türk: Türkiye'de her sıfır otomobile karşılık 7 ikinci el otomobil satılıyor</a></li>
+        <li><a href="https://www.cnnturk.com/video/otomobil/sifirdan-ikinci-ele-zincir-etki-otomobil-piyasasi-hareketlendi-2386057">CNN Türk: 2025'te ikinci el otomobil pazarı 7,5 milyon adedi aştı</a></li>
+        <li><a href="https://www.turkiyegazetesi.com.tr/ekonomi/otomobilde-talep-ikinci-ele-kaydi-savasta-dikkat-ceken-artis-1784601">Türkiye Gazetesi: 2026 ilk çeyrek ikinci el satışları ve BETAM ortalama fiyatı</a></li>
+        <li><a href="https://techjacksolutions.com/ai-tools/typesafe/jev-pricing-and-api/">Jev fiyatlandırması ve API'si</a></li>
+      </ul>
+    </div>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <span>Güven Katmanı, MYAZ381 Deneyim Mühendisliği dersi için geliştirilen bir MVP'dir.</span>
+      <span><a href="/is-modeli">İş modeli</a> &nbsp; <a href="https://github.com/HakanKoco/guven-katmani">Kaynak kod</a></span>
+    </div>
+  </footer>
+</body>
+</html>

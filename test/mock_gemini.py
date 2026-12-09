@@ -3,7 +3,7 @@
 #   çok karanlık → ışık kötü, gri → araç değil. Metin soruları (enum şeması) için ilk seçeneği değil,
 #   istemdeki ipuçlarına göre basit bir cevap döner.
 import base64, io, json, sys
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer as HTTPServer
 from PIL import Image
 
 def analyze(img):
@@ -35,6 +35,10 @@ class H(BaseHTTPRequestHandler):
             self.send_response(403); self.end_headers(); self.wfile.write(b'{"error":{"message":"bad key"}}'); return
         if "missing-model" in self.path:
             self.send_response(404); self.end_headers(); self.wfile.write(b"{}"); return
+        if "slow-model" in self.path:
+            import time; time.sleep(3)
+        if "no-thinking" in self.path and "thinkingConfig" in body["generationConfig"]:
+            self.send_response(400); self.end_headers(); self.wfile.write(b'{"error":{"message":"thinking_level is not supported"}}'); return
         parts = body["contents"][0]["parts"]
         props = body["generationConfig"]["responseSchema"]["properties"]
         img = next((p["inlineData"] for p in parts if "inlineData" in p), None)

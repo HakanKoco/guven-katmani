@@ -97,6 +97,23 @@ try {
     setEnv({ GEMINI_MODEL: "gemini-test" });
   });
 
+  await t("yavaş model zaman aşımına uğrarsa yedek modele geçer", async () => {
+    setEnv({ GEMINI_MODEL: "slow-model", GEMINI_TIMEOUT_MS: "1000" });
+    const r = await post("photo", photo("arka-capraz.jpg"));
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.model, "gemini-yedek");
+    setEnv({ GEMINI_MODEL: "gemini-test", GEMINI_TIMEOUT_MS: null });
+  });
+
+  await t("düşünme ayarını desteklemeyen model ayarsız yeniden denenir", async () => {
+    setEnv({ GEMINI_MODEL: "no-thinking" });
+    const r = await post("photo", photo("konsol.jpg"));
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.model, "no-thinking");
+    assert.equal(r.body.analysis.aci, "ic_on_konsol");
+    setEnv({ GEMINI_MODEL: "gemini-test" });
+  });
+
   await t("anahtar yoksa anlaşılır hata", async () => {
     setEnv({ JEV_API_KEY: "", GEMINI_API_KEY: "" });
     const h = await fetch(`${B}/api/health`).then((x) => x.json());

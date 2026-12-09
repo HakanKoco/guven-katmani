@@ -24,8 +24,8 @@ export function config() {
     },
     gemini: {
       base: env("GEMINI_BASE", "https://generativelanguage.googleapis.com"),
-      model: env("GEMINI_MODEL", "gemini-3.8-flash"),
-      fallbackModel: env("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite"),
+      model: env("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+      fallbackModel: env("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash"),
       apiKey: env("GEMINI_API_KEY"),
     },
   };
@@ -35,39 +35,54 @@ export const hasJev = () => Boolean(config().jev.apiKey);
 export const hasGemini = () => Boolean(config().gemini.apiKey);
 
 // ---------------- Gemini ----------------
-async function geminiGenerate(parts, schema, { timeoutMs = 25000 } = {}) {
+// Sıra: önce hızlı model, olmazsa yedek. Her deneme kendi süre sınırıyla çalışır; zaman aşımı ya da
+// "model yok" durumunda sıradaki modele geçilir. Düşünme seviyesi "low": sabit şemalı sınıflandırma için
+// uzun düşünmeye gerek yok, gecikmeyi düşürür. Model bu ayarı desteklemezse ayarsız yeniden denenir.
+async function geminiGenerate(parts, schema) {
   const g = config().gemini;
   if (!g.apiKey) throw new ProviderError("Görsel analiz için GEMINI_API_KEY ayarlı değil.", 503);
   const models = [g.model, g.fallbackModel].filter((m, i, a) => m && a.indexOf(m) === i);
+  const timeoutMs = Number(env("GEMINI_TIMEOUT_MS", "12000")) || 12000;
   let lastErr;
   for (const model of models) {
-    let res;
-    try {
-      res = await fetch(`${g.base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": g.apiKey },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts }],
-          generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0 },
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch {
-      throw new ProviderError("Gemini'ye bağlanılamadı.");
-    }
-    if (res.status === 404) { lastErr = new ProviderError(`Gemini modeli bulunamadı: ${model}`); continue; }
-    if (res.status === 401 || res.status === 403) throw new ProviderError("Gemini API anahtarı geçersiz.", 502);
-    if (res.status === 429) throw new ProviderError("Gemini kotası doldu, biraz sonra yeniden dene.", 429);
-    if (!res.ok) {
-      const t = await res.text().catch(() => "");
-      throw new ProviderError(`Gemini isteği reddedildi (HTTP ${res.status}). ${t.slice(0, 160)}`);
-    }
-    const json = await res.json();
-    const text = (json.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
-    try {
-      return { data: JSON.parse(text), model };
-    } catch {
-      throw new ProviderError("Gemini cevabı JSON değil.");
+    for (const withThinking of [true, false]) {
+      const generationConfig = { responseMimeType: "application/json", responseSchema: schema, temperature: 0 };
+      if (withThinking) generationConfig.thinkingConfig = { thinkingLevel: "low" };
+      let res;
+      try {
+        res = await fetch(`${g.base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": g.apiKey },
+          body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig }),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      } catch (e) {
+        const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError";
+        console.error(`[gemini] ${model}: ${timedOut ? "zaman aşımı" : e?.message || e}`);
+        lastErr = new ProviderError(timedOut ? "Görsel model zamanında cevap vermedi, biraz sonra yeniden dene." : "Gemini'ye bağlanılamadı.", timedOut ? 504 : 502);
+        break; // sıradaki modele geç
+      }
+      if (res.status === 404) {
+        console.error(`[gemini] model bulunamadı: ${model}`);
+        lastErr = new ProviderError(`Gemini modeli bulunamadı: ${model}`);
+        break;
+      }
+      if (res.status === 401 || res.status === 403) throw new ProviderError("Gemini API anahtarı geçersiz.", 502);
+      if (res.status === 429) throw new ProviderError("Gemini kotası doldu, biraz sonra yeniden dene.", 429);
+      if (!res.ok) {
+        const t = await res.text().catch(() => "");
+        if (res.status === 400 && withThinking && /thinking/i.test(t)) continue; // ayarsız yeniden dene
+        console.error(`[gemini] ${model}: HTTP ${res.status} ${t.slice(0, 300)}`);
+        throw new ProviderError(`Gemini isteği reddedildi (HTTP ${res.status}).`);
+      }
+      const json = await res.json();
+      const text = (json.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+      try {
+        return { data: JSON.parse(text), model };
+      } catch {
+        console.error(`[gemini] ${model}: JSON olmayan cevap: ${text.slice(0, 200)}`);
+        throw new ProviderError("Gemini cevabı JSON değil.");
+      }
     }
   }
   throw lastErr || new ProviderError("Gemini modeli bulunamadı.");

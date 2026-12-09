@@ -1,4 +1,4 @@
-// OTOMATİK KOPYA: extension/src/background/compare.js — burada düzenleme, scripts/sync-shared.mjs ile güncelle.
+// OTOMATİK KOPYA: extension/src/background/compare.js — burada düzenleme, "npm run sync" ile güncelle.
 // Karşılaştırma motoru: Jev'in metin okumasını ilanın yapılandırılmış verisiyle karşılaştırır.
 // Saf fonksiyon (chrome API'si kullanmaz) → Node'da test edilebilir.
 import { CLAIMS, DAMAGE, QUESTION_LABELS } from "./questions.js";

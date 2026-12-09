@@ -1,4 +1,4 @@
-// OTOMATİK KOPYA: extension/src/background/questions.js — burada düzenleme, scripts/sync-shared.mjs ile güncelle.
+// OTOMATİK KOPYA: extension/src/background/questions.js — burada düzenleme, "npm run sync" ile güncelle.
 // Jev'e sorulan sorular. Jev yalnızca METNİ okur (başlık + numaralı açıklama cümleleri).
 // Boya-değişen şeması ve "Ağır Hasar Kayıtlı" alanı Jev'e gönderilmez; onları karşılaştırma kodu okur.
 // Böylece Jev'in metin okuması şemadan etkilenmez ve karşılaştırma açıklanabilir kalır.

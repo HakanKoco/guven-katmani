@@ -1,0 +1,263 @@
+// Yan panel: "Satıcı" sekmesi (İlan Koçu eklentinin içinde).
+// Kaynak: Sahibinden ilan verme formu (content/seller-form.js) ya da satıcının yayındaki ilanı.
+// Analiz İlan Koçu sunucusunda yapılır (Jev ve Gemini anahtarları sunucuda); emsaller kullanıcının
+// zaten açtığı son aramadan gelir, Sahibinden'e ek istek gönderilmez.
+import { h } from "./dom.js";
+import { runSellerAnalysis, analyzePhoto, getHealth } from "../shared/web/seller/analyze.js";
+import { honestPhrase } from "../shared/web/seller/consistency.js";
+import { fmtTL, parseNumber } from "../shared/web/text.js";
+import { readTitle } from "../background/classify.js";
+import { getTitleCache, titleKey } from "../shared/storage.js";
+import { draftFromListing } from "../shared/bridge.js";
+
+const S = {
+  health: null,
+  healthBase: null,
+  photos: new Map(), // fotoğraf id → { status: "bekliyor"|"analiz"|"tamam"|"hata", analysis, score, tips, error }
+  reports: new Map(), // kaynak id → { key, report }
+  running: null, // kaynak id
+  progress: "",
+  error: null,
+  rerender: () => {},
+};
+
+export function initSeller(rerender) {
+  S.rerender = rerender;
+}
+
+function sourceFrom(state, tabId) {
+  if (state?.kind === "seller" && state.draft) {
+    return { id: `form:${tabId}`, type: "form", draft: state.draft, photos: state.photos || [], diagnostics: state.diagnostics };
+  }
+  if (state?.listing?.ok) {
+    const draft = draftFromListing(state.listing);
+    return { id: `ilan:${draft.ilanNo || tabId}`, type: "ilan", draft, photos: [] };
+  }
+  return null;
+}
+
+const keyOf = (src) => JSON.stringify([src.draft, src.photos.map((p) => p.id)]);
+
+async function competitors() {
+  const { lastSearch } = await chrome.storage.local.get("lastSearch");
+  if (!lastSearch?.rows?.length) return { search: null, rows: [] };
+  const cache = await getTitleCache();
+  const rows = lastSearch.rows.map((r) => {
+    const a = cache[titleKey(r)]?.answers;
+    const t = a ? readTitle(a) : null;
+    return t ? { ...r, t: { hasar: t.hasar, tramer: t.tramer } } : r;
+  });
+  return { search: lastSearch, rows };
+}
+
+const ago = (ms) => {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return "az önce";
+  if (m < 60) return `${m} dk önce`;
+  const hr = Math.round(m / 60);
+  return hr < 24 ? `${hr} saat önce` : `${Math.round(hr / 24)} gün önce`;
+};
+
+// ---------- Analiz ----------
+async function analyzePhotos(base, photos) {
+  const queue = photos.filter((p) => !S.photos.get(p.id) || S.photos.get(p.id).status === "hata");
+  let done = 0;
+  const worker = async () => {
+    while (queue.length) {
+      const p = queue.shift();
+      S.photos.set(p.id, { status: "analiz" });
+      try {
+        const r = await analyzePhoto(base, p.dataUrl);
+        S.photos.set(p.id, { status: "tamam", ...r });
+      } catch (e) {
+        S.photos.set(p.id, { status: "hata", error: e.message });
+      }
+      done++;
+      S.progress = `Fotoğraflar inceleniyor… ${done}/${photos.length}`;
+      S.rerender();
+    }
+  };
+  await Promise.all([worker(), worker()]);
+}
+
+async function run(src, settings) {
+  if (S.running) return;
+  S.running = src.id;
+  S.error = null;
+  S.progress = "İlanın bir alıcının gözüyle okunuyor…";
+  S.rerender();
+  try {
+    const base = settings.webAppUrl;
+    if (!S.health || S.healthBase !== base || S.health.offline) {
+      S.health = await getHealth(base);
+      S.healthBase = base;
+    }
+    if (S.health.offline) throw new Error("İlan Koçu sunucusuna ulaşılamadı. İnternet bağlantını ya da Ayarlar'daki İlan Koçu adresini kontrol et.");
+    if (!S.health.text) throw new Error("İlan Koçu sunucusunda model anahtarı ayarlı değil.");
+    if (S.health.photo && src.photos.length) await analyzePhotos(base, src.photos);
+    S.progress = "İlanın bir alıcının gözüyle okunuyor…";
+    S.rerender();
+    const { search, rows } = await competitors();
+    const photos = src.photos.map((p) => ({ id: p.id, name: p.name, analysis: S.photos.get(p.id)?.analysis }));
+    const report = await runSellerAnalysis({ base, draft: src.draft, photos, photoEnabled: S.health.photo, competitors: rows });
+    const failed = src.photos.filter((p) => S.photos.get(p.id)?.status === "hata").length;
+    if (failed) report.errors.push(`${failed} fotoğraf analiz edilemedi.`);
+    report.search = search;
+    S.reports.set(src.id, { key: keyOf(src), report });
+  } catch (e) {
+    S.error = e.message || String(e);
+  } finally {
+    S.running = null;
+    S.progress = "";
+    S.rerender();
+  }
+}
+
+async function copy(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = btn.textContent;
+    btn.textContent = "Kopyalandı";
+    setTimeout(() => (btn.textContent = old), 1500);
+  } catch {
+    btn.textContent = "Kopyalanamadı";
+  }
+}
+
+// ---------- Görünüm ----------
+export async function sellerView(state, settings, tabId) {
+  const src = sourceFrom(state, tabId);
+  if (!src) {
+    return [h("section", { class: "card empty" },
+      h("div", { class: "icon", "aria-hidden": "true" }, "🏷️"),
+      h("h2", {}, "İlanını yayınlamadan önce kontrol et"),
+      h("p", { class: "muted" }, "Sahibinden'de \"Ücretsiz İlan Ver\" sayfasını aç; eklenti formu okuyup ilanını bir alıcının gözüyle kontrol eder. Yayındaki ilanını açarsan onu da kontrol edebilirsin."),
+      h("p", { class: "small muted" }, "Fiyat konumu ve liste sırası için önce aracının aramasını bir kez açman yeterli."),
+    )];
+  }
+  const d = src.draft;
+  const { search, rows } = await competitors();
+  const saved = S.reports.get(src.id);
+  const stale = saved && saved.key !== keyOf(src);
+  const parts = [];
+
+  // Kaynak
+  const meta = [d.price && fmtTL(parseNumber(d.price)), d.year, d.km && `${d.km} km`].filter(Boolean).join(" · ");
+  parts.push(h("section", { class: "card listing" },
+    h("div", { class: "small muted" }, src.type === "form" ? "İlan verme formundan okundu" : "Yayındaki ilanından okundu"),
+    h("h2", {}, d.title || "Başlık henüz yazılmadı"),
+    meta && h("div", { class: "meta small muted" }, meta),
+    h("div", { class: "small", style: "margin-top:6px" }, h("b", {}, "Şemaya göre dürüst ifade: "), honestPhrase(d)),
+    src.type === "form" && h("div", { class: "small muted" }, `${src.photos.length} fotoğraf`),
+    src.type === "ilan" && !d.damageKnown && h("div", { class: "small muted" }, "Boya-değişen şeması bu sayfadan okunamadı; kontrol başlık ve açıklamaya dayanır."),
+    src.diagnostics?.missing?.length > 0 && h("div", { class: "small muted" }, `Formda okunamayan alanlar: ${src.diagnostics.missing.join(", ")}`),
+  ));
+
+  // Emsal
+  parts.push(search
+    ? h("div", { class: "notice info small" }, "Emsal: son açtığın arama", search.title ? ` (${search.title.replace(/\s*(fiyatları|sahibinden|[|-]).*$/i, "").trim()})` : "", `, ${rows.length} ilan, ${ago(search.at)}. Aracınla aynı model değilse kendi aracının aramasını aç.`)
+    : h("div", { class: "notice info small" }, "Emsal yok. Fiyat konumu ve liste sırası için Sahibinden'de aracının aramasını bir kez aç, sonra buraya dön."));
+
+  // Eylem
+  if (S.running === src.id) {
+    parts.push(h("section", { class: "card row" }, h("div", { class: "spinner", "aria-hidden": "true" }), S.progress));
+  } else {
+    const label = !saved ? "İlanımı kontrol et" : stale ? "Değişiklikleri kontrol et" : "Yeniden kontrol et";
+    parts.push(h("div", { class: "row" },
+      h("button", { class: "primary", disabled: S.running ? true : null, onclick: () => run(src, settings) }, label),
+      stale && h("span", { class: "small muted" }, "İlanında değişiklik var; rapor eski."),
+    ));
+  }
+  if (S.error) parts.push(h("div", { class: "notice err" }, S.error));
+  if (saved) parts.push(...reportView(saved.report, { stale }));
+  return parts;
+}
+
+const GRADE = (s) => (s >= 80 ? ["v-tutarli", "Yayına hazır"] : s >= 60 ? ["v-dikkat", "İyileştirilebilir"] : ["v-riskli", "Önce düzelt"]);
+
+function reportView(r, { stale }) {
+  const out = [];
+  if (r.errors.length) out.push(h("div", { class: "notice err small" }, r.errors.join(" ")));
+  if (r.overall != null) {
+    const [cls, label] = GRADE(r.overall);
+    out.push(h("section", { class: `card score ${cls}${stale ? " stale" : ""}` },
+      h("div", { class: "num" }, r.overall, h("small", {}, "/100")),
+      h("div", { class: "verdict" }, label),
+      h("div", { class: "meter" }, h("span", { style: `width:${r.overall}%` })),
+      h("div", { class: "sbars" },
+        sbar("Tutarlılık", r.consistency?.score),
+        sbar("Fotoğraf", r.photos ? r.photos.score : null),
+        sbar("Fiyat", r.price?.available ? r.price.score : null),
+        sbar("Başlık ve açıklama", r.text?.score),
+      ),
+    ));
+  }
+
+  if (r.rank?.available) {
+    out.push(h("section", { class: "card" },
+      h("div", {}, `Bu aramadaki ${r.rank.total} ilan arasında tahmini liste çekiciliği sıran: `,
+        h("b", { class: "big" }, `${r.rank.before}.`),
+        r.rank.after < r.rank.before ? [" Önerilerle: ", h("b", { class: "big ok" }, `${r.rank.after}.`)] : " Bu sinyallerde öndesin."),
+      h("p", { class: "small muted", style: "margin:6px 0 0" }, "Tahmin, alıcının liste satırında gördüğü başlığa ve fiyatın emsallere göre yerine dayanır; Sahibinden'in sıralama algoritması değildir."),
+    ));
+  }
+
+  if (r.consistency) {
+    const today = new Date().toLocaleDateString("tr-TR");
+    const badgeText = `✓ Güven Katmanı tutarlılık kontrolünden geçti (${today})`;
+    out.push(r.consistency.badge
+      ? h("div", { class: "notice ok row between" }, h("b", {}, "✓ Tutarlı ilan rozetini alabilirsin"),
+        h("button", { class: "small-btn", onclick: (e) => copy(badgeText, e.target) }, "Rozet metnini kopyala"))
+      : h("div", { class: "notice info small" }, "Tutarlı ilan rozeti için önce tutarsızlıkları düzelt."));
+  }
+
+  if (r.actions.length) {
+    out.push(h("h3", { class: "section" }, "Yapılacaklar, etkisine göre"));
+    out.push(h("ol", { class: "todo card" }, r.actions.slice(0, 10).map((a) =>
+      h("li", {},
+        h("div", { class: "tbody" },
+          h("span", { class: "tag area" }, a.area),
+          h("div", {}, a.text),
+          a.why && h("div", { class: "small muted" }, a.why)),
+        h("span", { class: "gain", title: "Tahmini puan katkısı" }, `+${a.gain}`),
+      ))));
+  } else if (r.overall != null) {
+    out.push(h("div", { class: "notice ok" }, "Önemli bir sorun bulunmadı. İlanın yayına hazır."));
+  }
+
+  const t = r.text;
+  if (t?.title?.suggestion) {
+    out.push(h("section", { class: "card" },
+      h("div", { class: "row between" }, h("b", {}, "Önerilen başlık"), h("button", { class: "small-btn", onclick: (e) => copy(t.title.suggestion, e.target) }, "Kopyala")),
+      h("p", { class: "suggest" }, t.title.suggestion),
+    ));
+  }
+  if (t?.descriptionTemplate) {
+    out.push(h("section", { class: "card" },
+      h("div", { class: "row between" }, h("b", {}, "Açıklamaya eklenecek cümleler"), h("button", { class: "small-btn", onclick: (e) => copy(t.descriptionTemplate, e.target) }, "Kopyala")),
+      h("p", { class: "small muted", style: "margin:4px 0" }, "Boşlukları kendi bilgilerinle doldur. Doğru olmayan cümleyi ekleme."),
+      h("pre", { class: "tmpl" }, t.descriptionTemplate),
+    ));
+  }
+  const p = r.price;
+  if (p?.available) {
+    out.push(h("section", { class: "card small" },
+      h("b", {}, "Fiyat"),
+      h("div", {}, `Fiyatın emsal ilanların %${p.percentile}'inden yüksek (${p.n} ilan, ${p.scope}).`),
+      h("div", {}, "Hızlı satış bandı: ", h("b", {}, `${fmtTL(p.bands.hizli[0])} – ${fmtTL(p.bands.hizli[1])}`)),
+      h("div", {}, "Dengeli bant: ", h("b", {}, `${fmtTL(p.bands.dengeli[0])} – ${fmtTL(p.bands.dengeli[1])}`)),
+      h("div", { class: "muted" }, "Bunlar ilan fiyatlarıdır, gerçekleşen satış fiyatları değil."),
+    ));
+  }
+  out.push(h("p", { class: "small muted" },
+    `Kararlar sabit seçeneklerden verildi (${r.provider === "jev" ? "Jev, System One" : r.provider === "gemini" ? "Gemini" : "model"}). Fotoğraflara filtre uygulanmaz; koç yalnızca yeniden çekmeyi ve sırayı önerir.`));
+  return out;
+}
+
+function sbar(label, v) {
+  return h("div", { class: "sbar" },
+    h("span", {}, label),
+    h("div", { class: "meter", role: "img", "aria-label": v == null ? `${label}: değerlendirilmedi` : `${label}: ${v}/100` }, h("span", { style: `width:${v ?? 0}%` })),
+    h("b", {}, v == null ? "—" : v),
+  );
+}

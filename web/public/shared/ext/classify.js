@@ -1,4 +1,4 @@
-// OTOMATİK KOPYA: extension/src/background/classify.js — burada düzenleme, scripts/sync-shared.mjs ile güncelle.
+// OTOMATİK KOPYA: extension/src/background/classify.js — burada düzenleme, "npm run sync" ile güncelle.
 // Güven Katmanı: bir liste satırını kullanıcının kriterlerine göre YEŞİL / KIRMIZI / GRİ sınıflandırır.
 // Saf fonksiyonlar (chrome API'si yok) → hem service worker'da hem panelde hem Node testlerinde çalışır.
 //

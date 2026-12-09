@@ -142,3 +142,24 @@ ul.qreasons { list-style: none; padding: 0; display: flex; flex-direction: colum
 .qbtn { padding: 12px; font-size: 15px; font-weight: 700; border-radius: 10px; }
 .qbtn.yes { background: var(--accent); border-color: var(--accent); color: #fff; }
 .qbtn.no { background: var(--surface); }
+
+/* ---------- Satıcı sekmesi ---------- */
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tab { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.score .sbars { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.sbar { display: grid; grid-template-columns: 9.5em 1fr 2.2em; gap: 8px; align-items: center; font-size: 12.5px; }
+.sbar b { text-align: right; font-variant-numeric: tabular-nums; }
+.sbar .meter > span { background: var(--accent); }
+.score.stale { opacity: .6; }
+b.big { font-size: 18px; font-variant-numeric: tabular-nums; }
+b.big.ok { color: var(--ok); }
+.notice.ok { background: var(--ok-soft); color: var(--ok); }
+ol.todo { list-style: none; margin: 0; padding: 4px 0; counter-reset: todo; }
+.todo li { counter-increment: todo; display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 9px 12px; border-top: 1px solid var(--line); align-items: start; }
+.todo li:first-child { border-top: 0; }
+.todo li::before { content: counter(todo); width: 20px; height: 20px; border-radius: 50%; background: var(--text); color: var(--surface); font-size: 11px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+.todo .tbody { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tag.area { align-self: flex-start; background: var(--accent-soft); color: var(--accent); }
+.todo .gain { font-weight: 750; color: var(--ok); font-variant-numeric: tabular-nums; }
+.suggest { background: var(--bg); border-radius: 8px; padding: 8px 10px; margin: 6px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+pre.tmpl { white-space: pre-wrap; font: inherit; font-size: 12.5px; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin: 0; }

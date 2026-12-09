@@ -11,7 +11,7 @@ import { scorePhoto, summarizePhotos } from "../web/public/shared/seller/photoco
 import { pricePosition } from "../web/public/shared/seller/price.js";
 import { estimateRank, listScore } from "../web/public/shared/seller/rank.js";
 import { overallScore, actionPlan, WEIGHTS } from "../web/public/shared/seller/report.js";
-import { SHARED } from "../scripts/sync-shared.mjs";
+import { COPIES } from "../scripts/sync-shared.mjs";
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log(`  ✓ ${name}`); };
@@ -166,11 +166,11 @@ t("liste ve ilan paketleri", () => {
 });
 
 console.log("paylaşılan motor kopyaları");
-t("web/public/shared/ext/ eklentideki dosyalarla aynı (npm run sync)", () => {
-  for (const f of SHARED) {
-    const src = readFileSync(new URL(`../extension/src/background/${f}`, import.meta.url), "utf8");
-    const dst = readFileSync(new URL(`../web/public/shared/ext/${f}`, import.meta.url), "utf8");
-    assert.ok(dst.endsWith(src), `${f} kopyası eski; 'node scripts/sync-shared.mjs' çalıştır`);
+t("eklenti ve web arasındaki kopyalar güncel (npm run sync)", () => {
+  for (const { from, to } of COPIES) {
+    const src = readFileSync(new URL(`../${from}`, import.meta.url), "utf8");
+    const dst = readFileSync(new URL(`../${to}`, import.meta.url), "utf8");
+    assert.ok(dst.endsWith(src), `${to} eski; 'npm run sync' çalıştır`);
   }
 });
 

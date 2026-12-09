@@ -1,4 +1,4 @@
-// OTOMATİK KOPYA: extension/src/background/jev-client.js — burada düzenleme, scripts/sync-shared.mjs ile güncelle.
+// OTOMATİK KOPYA: extension/src/background/jev-client.js — burada düzenleme, "npm run sync" ile güncelle.
 // System One API istemcisi. TypeSafe, OpenRouter ve uyumlu yerel sunucular aynı formatı kullanır:
 // POST <url> { model, state, questions } -> { model, answers: { ad: { type, ... } }, usage }
 

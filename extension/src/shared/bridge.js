@@ -3,6 +3,7 @@
 // İlan Koçu sayfası yalnızca kullanıcının kendi tarayıcısında okur.
 
 import { readTitle } from "../background/classify.js";
+import { PARTS } from "./web/seller/parts.js";
 
 export function encodePayload(obj) {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -50,5 +51,41 @@ export function listingPayload(listing) {
     damage: listing?.damage?.available
       ? { lokalBoyali: listing.damage.lokalBoyali, boyali: listing.damage.boyali, degisen: listing.damage.degisen }
       : null,
+  };
+}
+
+// ---------- Satıcı sekmesi: yayındaki ilanı İlan Koçu taslağına çevir ----------
+const norm = (s) => (s || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+export function matchPart(name) {
+  const n = norm(name);
+  return PARTS.find((p) => norm(p) === n) || PARTS.find((p) => n.includes(norm(p).split(" ").at(-1)) && n.includes(norm(p).split(" ")[0])) || null;
+}
+
+export function parseTramer(text) {
+  const tr = String(text || "").toLocaleLowerCase("tr");
+  if (!tr) return { durum: "bilinmiyor", tutar: "" };
+  if (/yok|tramersiz|^0\b/.test(tr)) return { durum: "yok", tutar: "" };
+  const amount = (tr.match(/\d[\d.]*/) || [""])[0];
+  return amount ? { durum: "var", tutar: amount } : { durum: "bilinmiyor", tutar: "" };
+}
+
+export function draftFromListing(listing) {
+  const p = listingPayload(listing);
+  const parts = {};
+  for (const [key, state] of [["lokalBoyali", "lokalBoyali"], ["boyali", "boyali"], ["degisen", "degisen"]]) {
+    (p.damage?.[key] || []).forEach((x) => { const m = matchPart(x); if (m) parts[m] = state; });
+  }
+  return {
+    ilanNo: p.ilanNo,
+    model: p.model,
+    year: p.year,
+    km: p.km,
+    price: p.price,
+    title: p.title,
+    description: p.description,
+    agirHasar: /^evet/i.test(p.agirHasar) ? "Evet" : /^hay/i.test(p.agirHasar) ? "Hayır" : "",
+    tramer: parseTramer(p.tramer),
+    parts,
+    damageKnown: Boolean(p.damage),
   };
 }

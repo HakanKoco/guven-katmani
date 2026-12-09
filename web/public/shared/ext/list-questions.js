@@ -1,4 +1,4 @@
-// OTOMATİK KOPYA: extension/src/background/list-questions.js — burada düzenleme, scripts/sync-shared.mjs ile güncelle.
+// OTOMATİK KOPYA: extension/src/background/list-questions.js — burada düzenleme, "npm run sync" ile güncelle.
 // Liste sayfası için Jev soruları. Liste satırında yalnızca BAŞLIK metni var;
 // Jev her başlığı iki sabit aday havuzundan birine yerleştirir (serbest metin yazmaz).
 

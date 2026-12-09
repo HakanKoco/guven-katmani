@@ -5,6 +5,8 @@ import {
 import { QUESTION_LABELS, CLAIMS, DAMAGE } from "../background/questions.js";
 import { classifyRow, rankItems, DEFAULT_CRITERIA } from "../background/classify.js";
 import { coachUrl, competitorsPayload, listingPayload } from "../shared/bridge.js";
+import { h } from "./dom.js";
+import { sellerView, initSeller } from "./seller.js";
 
 const app = document.getElementById("app");
 const tabsEl = document.getElementById("tabs");
@@ -16,22 +18,6 @@ let settings = null;
 let userView = params.get("view") || null; // kullanıcı bir sekmeye tıkladıysa ona sadık kal
 let quickMode = params.get("quick") === "1";
 const history = []; // hızlı kararda geri alma
-
-// ---------- Güvenli DOM üretici: sayfadan gelen metin asla innerHTML'e girmez ----------
-function h(tag, attrs = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (v == null || v === false) continue;
-    if (k === "class") el.className = v;
-    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  for (const c of children.flat()) {
-    if (c == null || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  }
-  return el;
-}
 
 const SEV = { yuksek: "Yüksek", orta: "Orta", dusuk: "Düşük" };
 const DOT = { yesil: "Temiz", kirmizi: "Riskli", gri: "Bilgi yok", bekliyor: "İnceleniyor" };
@@ -483,6 +469,7 @@ document.addEventListener("keydown", async (e) => {
 // Sekmeler ve çizim
 // =====================================================================
 function autoView(state) {
+  if (state?.kind === "seller") return "satici";
   if (state?.kind === "list") return "sayfa";
   if (state?.listing || state?.kind === "ilan") return "ilan";
   return "listem";
@@ -496,7 +483,7 @@ function renderTabs(view, myCount) {
       "aria-selected": view === key ? "true" : "false",
       onclick: () => { userView = key; if (key !== "listem") quickMode = false; render(); },
     }, label);
-  tabsEl.replaceChildren(tab("ilan", "Bu ilan"), tab("sayfa", "Bu sayfa"), tab("listem", `Listem${myCount ? ` (${myCount})` : ""}`));
+  tabsEl.replaceChildren(tab("ilan", "Bu ilan"), tab("sayfa", "Bu sayfa"), tab("listem", `Listem${myCount ? ` (${myCount})` : ""}`), tab("satici", "Satıcı"));
 }
 
 let rendering = false;
@@ -513,6 +500,7 @@ async function render() {
     let parts;
     if (view === "ilan") parts = ilanView(state, myList);
     else if (view === "sayfa") parts = sayfaView(state, criteria, myList);
+    else if (view === "satici") parts = await sellerView(state, settings, tabId);
     else parts = quickMode ? await quickView(criteria) : await listemView(criteria);
     app.replaceChildren(...parts.filter(Boolean));
   } finally {
@@ -525,11 +513,12 @@ document.getElementById("openSettings").addEventListener("click", () => chrome.r
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "session" && tabId != null && changes[tabKey(tabId)]) render();
-  if (area === "local" && (changes.settings || changes.criteria || changes.myList || changes.results || changes.titleCache)) render();
+  if (area === "local" && (changes.settings || changes.criteria || changes.myList || changes.results || changes.titleCache || changes.lastSearch)) render();
 });
 if (fixedTab == null) {
   chrome.tabs.onActivated.addListener(() => { if (!quickMode) userView = null; render(); });
   chrome.tabs.onUpdated.addListener((id, info) => { if (id === tabId && info.status === "complete") { if (!quickMode) userView = null; render(); } });
 }
 
+initSeller(() => render());
 render();

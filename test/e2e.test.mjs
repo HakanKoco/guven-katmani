@@ -7,6 +7,7 @@ import os from "node:os";
 import assert from "node:assert/strict";
 import { startServer } from "./mock-jev-server.mjs";
 import { startDevServer } from "../web/dev-server.mjs";
+import { spawn } from "node:child_process";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PW_PATH || "playwright");
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -23,7 +24,10 @@ const FIXTURES = {
 const urlFor = (no) => `https://www.sahibinden.com/ilan/vasita-otomobil-test-${no}/detay`;
 
 const server = await startServer(8787);
-const web = await startDevServer(3010); // İlan Koçu (satıcı tarafı), köprü testi için
+// İlan Koçu sunucusu (satıcı tarafı): sahte Jev ve sahte Gemini ile
+Object.assign(process.env, { JEV_URL: "http://127.0.0.1:8787/v1/systemone", JEV_API_KEY: "test-jev", JEV_MODEL: "mock-jev", GEMINI_BASE: "http://127.0.0.1:8793", GEMINI_API_KEY: "test-gemini" });
+const gem = spawn("python3", [path.join(root, "test/mock_gemini.py"), "8793"], { stdio: "inherit" });
+const web = await startDevServer(3010);
 const userDir = fs.mkdtempSync(path.join(os.tmpdir(), "ext-"));
 const context = await chromium.launchPersistentContext(userDir, {
   channel: "chromium",
@@ -277,7 +281,59 @@ const decisions = await sw.evaluate(async () => Object.values((await chrome.stor
 assert.deepEqual(decisions, ["gecildi", "gecildi", "gecildi", "ilgileniyorum", "ilgileniyorum"]);
 console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle güncelleme, kriterler ve hızlı karar OK");
 
+// ---------------------------------------------------------------------
+// Satıcı sekmesi: ilan verme formundan gelen taslak + son arama emsal olarak
+// ---------------------------------------------------------------------
+{
+  const formPage = await context.newPage();
+  // Sekme kimliği için eklentinin adresini görebildiği bir sayfa (yerel sunucu); form verisi aşağıda doğrudan yazılır.
+  await formPage.goto("http://127.0.0.1:3010/fiyatlandirma");
+  await formPage.waitForLoadState("load");
+  const formTab = await sw.evaluate(async (u) => (await chrome.tabs.query({})).find((t) => t.url === u)?.id, "http://127.0.0.1:3010/fiyatlandirma");
+  assert.ok(formTab, "test sekmesi bulunamadı");
+  const toDataUrl = (f) => "data:image/jpeg;base64," + fs.readFileSync(path.join(root, "test/fixtures/photos", f)).toString("base64");
+  const photos = ["on-capraz.jpg", "yan.jpg", "karanlik-on.jpg", "belge.jpg"].map((f, i) => ({ id: `p${i}`, name: f, dataUrl: toDataUrl(f) }));
+  const draft = {
+    model: "BMW 320i M Sport", year: "2021", km: "48.000", price: "3.390.000",
+    title: "SAHİBİNDEN HATASIZ 2021 BMW 320İ M SPORT!!",
+    description: "Araç hatasızdır, kazasızdır.\nSadece sol ön kapıda park sırasında oluşan çizik nedeniyle boya vardır.\nBakımları yetkili serviste yapıldı.\nCiddi alıcılar arasın, detaylar telefonda.",
+    agirHasar: "Hayır", tramer: { durum: "var", tutar: "8.500" }, parts: { "Sol Ön Kapı": "boyali" },
+  };
+  await sw.evaluate(({ id, draft, photos }) => chrome.storage.session.set({ [`tab:${id}`]: { kind: "seller", status: "form", draft, photos, at: Date.now() } }), { id: formTab, draft, photos });
+  const ls = await sw.evaluate(async () => (await chrome.storage.local.get("lastSearch")).lastSearch);
+  assert.equal(ls.rows.length, 10, "son arama emsal olarak saklanmalı");
+
+  const sp2 = await context.newPage();
+  await sp2.setViewportSize({ width: 390, height: 1000 });
+  sp2.on("pageerror", (e) => console.log("PANEL HATA", e.message));
+  await sp2.goto(`chrome-extension://${extId}/src/sidepanel/panel.html?tab=${formTab}`);
+  await sp2.waitForSelector("button:has-text(\"İlanımı kontrol et\")").catch(async (e) => { console.log("PANEL:", (await sp2.textContent("body")).slice(0, 600)); throw e; });
+  assert.equal(await sp2.getAttribute(".tab.on", "aria-selected"), "true");
+  assert.equal((await sp2.textContent(".tab.on")).trim(), "Satıcı");
+  await sp2.screenshot({ path: path.join(out, "panel-satici-form.png"), fullPage: true });
+  await sp2.click("button:has-text(\"İlanımı kontrol et\")");
+  await sp2.waitForSelector(".score .num", { timeout: 20000 });
+  const txt = await sp2.textContent("#app");
+  assert.match(txt, /hatasız \/ boyasız/);
+  assert.match(txt, /1 parça boyalı, 8\.500 TL tramerli/);
+  assert.match(txt, /tahmini liste çekiciliği sıran/);
+  assert.match(txt, /Eksik açı: Gösterge/, "fotoğraflar analiz edilip eksik açılar bulunmalı");
+  assert.match(txt, /\(BMW 3 Serisi 320i\)/, "emsal aramanın adı sade gösterilmeli");
+  assert.match(txt, /Önerilen başlık/);
+  await sp2.screenshot({ path: path.join(out, "panel-satici-rapor.png"), fullPage: true });
+
+  // Form değişince rapor "eski" olarak işaretlenir
+  await sw.evaluate(({ id, draft, photos }) => chrome.storage.session.set({ [`tab:${id}`]: { kind: "seller", status: "form", draft: { ...draft, title: "2021 BMW 320i M Sport, 48.000 km, 1 parça boyalı, 8.500 TL tramerli" }, photos, at: Date.now() } }), { id: formTab, draft, photos });
+  await sp2.waitForSelector("button:has-text(\"Değişiklikleri kontrol et\")");
+  await sp2.click("button:has-text(\"Değişiklikleri kontrol et\")");
+  await sp2.waitForSelector("button:has-text(\"Yeniden kontrol et\")", { timeout: 20000 });
+  await sp2.close();
+  await formPage.close();
+  console.log("satıcı sekmesi: form taslağı, fotoğraflar, emsal ve rapor OK");
+}
+
 console.log("e2e: tüm senaryolar geçti");
 await context.close();
 server.close();
 web.close();
+gem.kill();

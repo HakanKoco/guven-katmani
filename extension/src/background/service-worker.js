@@ -156,6 +156,10 @@ async function runPool(items, n, fn) {
 
 async function handleListParsed(tabId, page) {
   const runId = ++listRun;
+  // Satıcı tarafı: son açılan arama, İlan Koçu'nda emsal olarak kullanılır (ek istek yok, zaten açık sayfa).
+  if (page.rows?.length) {
+    chrome.storage.local.set({ lastSearch: { url: page.url, title: page.title, rows: page.rows.slice(0, 200), at: Date.now() } });
+  }
   const cache = await getTitleCache();
   const titles = {};
   for (const r of page.rows) {
@@ -226,6 +230,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await setTabState(tabId, { kind: "ilan", status: listing.ok ? "parsed" : "parse_failed", listing, result: null, error: null });
       const settings = await getSettings();
       if (listing.ok && settings.autoAnalyze) await analyze(tabId);
+      return { ok: true };
+    }
+    if (msg.type === "SELLER_FORM" && sender.tab) {
+      // İlan verme formu (satıcı tarafı): taslağı sekme durumuna yaz, panel buradan okur.
+      lists.delete(sender.tab.id);
+      await setTabState(sender.tab.id, { kind: "seller", status: "form", draft: msg.draft, photos: msg.photos || [], diagnostics: msg.diagnostics || null, at: Date.now() });
       return { ok: true };
     }
     if (msg.type === "LIST_PARSED" && sender.tab) {

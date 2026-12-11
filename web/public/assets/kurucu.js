@@ -79,8 +79,9 @@ async function hyperCss() {
 const pct = (v) => `%${Math.round(v * 100)}`;
 function pickRow(sec, p) {
   const comp = byId[p.id];
+  const who = state.provider === "gemini" ? "Gemini (yedek model)" : "Jev";
   const how = p.kaynak === "jev"
-    ? `Jev seçti${p.guven != null ? `, güven ${pct(p.guven)}` : ""}`
+    ? `${who} seçti${p.guven != null ? `, güven ${pct(p.guven)}` : ""}`
     : p.kaynak === "elle" ? "Sen seçtin"
     : p.kaynak === "tek" ? "Tek uygun aday"
     : "Kurala göre (Jev cevabı yok ya da güveni düşük)";

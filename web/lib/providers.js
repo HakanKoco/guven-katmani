@@ -139,6 +139,7 @@ export async function textAsk(state, questions, { context } = {}) {
       const r = await askJev({ ...c.jev }, state, questions, { timeoutMs: 25000 });
       return { answers: r.answers, provider: "jev", model: r.model };
     } catch (e) {
+      console.error(`[jev] ${e.status || ""} ${e.message || e}`.trim());
       if (!hasGemini()) throw new ProviderError(e.message || "Jev isteği başarısız.", e.status || 502);
       // Jev geçici olarak çalışmıyorsa Gemini ile aynı soruları sor
     }

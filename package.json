@@ -1,11 +1,11 @@
 {
   "name": "guven-katmani",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Güven Katmanı: alıcılar için Sahibinden ilanlarını tutarlılığa göre işaretleyen Chrome eklentisi ve satıcılar için ilanı yayınlamadan önce kontrol eden İlan Koçu web uygulaması (Jev, System One)",
   "scripts": {
-    "test": "node test/logic.test.mjs && node test/parser.test.mjs && node test/list.test.mjs && node test/seller.test.mjs && node test/web.test.mjs && node test/e2e.test.mjs && node test/koc.e2e.test.mjs",
+    "test": "node test/logic.test.mjs && node test/parser.test.mjs && node test/list.test.mjs && node test/seller.test.mjs && node test/kurucu.test.mjs && node test/web.test.mjs && node test/e2e.test.mjs && node test/koc.e2e.test.mjs && node test/kurucu.e2e.test.mjs",
     "test:logic": "node test/logic.test.mjs",
     "test:parser": "node test/parser.test.mjs",
     "test:list": "node test/list.test.mjs",
@@ -15,7 +15,9 @@
     "test:koc": "node test/koc.e2e.test.mjs",
     "sync": "node scripts/sync-shared.mjs",
     "dev": "node web/dev-server.mjs",
-    "mock": "node test/mock-jev-server.mjs"
+    "mock": "node test/mock-jev-server.mjs",
+    "test:kurucu": "node test/kurucu.test.mjs && node test/kurucu.e2e.test.mjs",
+    "vendor:hyperui": "node scripts/vendor-hyperui.mjs"
   },
   "devDependencies": {
     "playwright": "^1.50.0"

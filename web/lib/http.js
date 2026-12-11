@@ -2,7 +2,7 @@
 import { ProviderError } from "./providers.js";
 
 const buckets = new Map(); // ip|route -> { n, reset }
-const LIMITS = { check: 40, "text-coach": 40, photo: 80, health: 200 };
+const LIMITS = { check: 40, "text-coach": 40, photo: 80, health: 200, compose: 40 };
 const WINDOW_MS = 10 * 60 * 1000;
 
 function rateLimited(ip, route) {

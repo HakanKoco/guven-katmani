@@ -104,11 +104,11 @@ async function geminiGenerate(parts, schema) {
 }
 
 // Jev sorularını (choice / noul) Gemini'ye aynı sabit havuzla sorar.
-async function geminiAskQuestions(state, questions) {
+async function geminiAskQuestions(state, questions, context) {
   const properties = {};
   const lines = [
-    "Aşağıda bir ikinci el araç ilanının verisi var. Her soru için YALNIZCA verilen seçeneklerden birini seç.",
-    "İLAN VERİSİ:",
+    context || "Aşağıda bir ikinci el araç ilanının verisi var. Her soru için YALNIZCA verilen seçeneklerden birini seç.",
+    "VERİ:",
     JSON.stringify(state, null, 1),
     "SORULAR:",
   ];
@@ -132,7 +132,7 @@ async function geminiAskQuestions(state, questions) {
 }
 
 // ---------------- Metin kararları ----------------
-export async function textAsk(state, questions) {
+export async function textAsk(state, questions, { context } = {}) {
   const c = config();
   if (c.jev.apiKey) {
     try {
@@ -143,7 +143,7 @@ export async function textAsk(state, questions) {
       // Jev geçici olarak çalışmıyorsa Gemini ile aynı soruları sor
     }
   }
-  if (hasGemini()) return geminiAskQuestions(state, questions);
+  if (hasGemini()) return geminiAskQuestions(state, questions, context);
   throw new ProviderError("Sunucuda JEV_API_KEY ya da GEMINI_API_KEY ayarlı değil.", 503);
 }
 

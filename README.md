@@ -69,6 +69,28 @@ Dürüstlük ilkeleri:
 
 ---
 
+## Sayfa Kurucu: Jev ile hazır bileşenlerden ana sayfa
+
+![Sayfa Kurucu](docs/ekran/web-kurucu.png)
+
+`/kurucu` sayfasında içerik verilir (marka, giriş metni, özellikler, adımlar, rakamlar, fiyatlar, sık sorulanlar, çağrı, alt bilgi). Jev her bölüm için [HyperUI](https://github.com/markmead/hyperui) kütüphanesinden elle seçilmiş 2–4 hazır bileşen arasından içeriğe en uygun olanı seçer ve ana sayfa kurulur.
+
+- **Aday havuzu:** 25 HyperUI bileşeni: 3 üst menü, 4 giriş, 4 özellik ızgarası, adımlar, rakamlar, 2 fiyat tablosu, 3 sık sorulanlar, 3 çağrı, 4 alt bilgi. Bileşenler `web/public/bilesen/hyperui/` altında, işaretlemeleri ve sınıfları değiştirilmeden duruyor (MIT lisansı, `scripts/vendor-hyperui.mjs` ile kopyalandı).
+- **İş bölümü:**
+  - Kod kesin kuralları uygular: görsel isteyen bir bileşen görsel yoksa elenir; 8 özellik 3 sütuna dengeli sığmadığı için 3 sütunlu kart elenir.
+  - Jev kalan adaylar arasından içeriğe anlamca en uygun olanı seçer: metin uzunluğu, sitenin türü, ton. Seçimi olasılıklarıyla verir.
+  - Jev cevap veremezse ya da güveni %40'ın altındaysa kural puanı en yüksek aday kullanılır ve arayüzde "Kurala göre" diye gösterilir.
+- **Metin yazılmaz:** Sayfadaki bütün metinler kullanıcının içeriğinden gelir; model yalnızca hangi bileşenin kullanılacağına karar verir.
+- **Arayüz:**
+  - Her bölüm için seçilen bileşen, Jev'in güveni ve diğer adayların olasılıkları gösterilir. Elenen adaylar gerekçesiyle listelenir.
+  - Seçim elle değiştirilebilir.
+  - Önizleme masaüstü ve mobil genişlikte görülebilir.
+  - Sayfa **tek dosya HTML** olarak indirilir; HyperUI'nin derlenmiş CSS'i ve lisans notu dosyanın içindedir.
+- **Marka rengi:** HyperUI'nin indigo ve teal renk ölçekleri CSS değişkenleriyle tek bir marka rengine bağlanır; bileşenlerin işaretlemesine dokunulmaz.
+- **Hazır örnekler:** Güven Katmanı'nın kendi ana sayfası ile iki hayali işletme (kamp malzemesi kiralama, fatura uygulaması). Farklı içeriklerde farklı bileşenlerin seçildiği bunlarla görülebilir.
+
+---
+
 ## İş modeli
 
 Ayrıntılı sürüm web uygulamasında: `/is-modeli` ve `/fiyatlandirma` sayfaları.
@@ -235,11 +257,13 @@ extension/                     alıcı eklentisi (Manifest V3)
   src/background/              Jev soruları, karşılaştırma motoru, sınıflandırma, service worker
   src/sidepanel/               Bu ilan · Bu sayfa · Listem · Hızlı karar (+ İlan Koçu düğmeleri)
   src/shared/bridge.js         eklenti → İlan Koçu veri köprüsü
-web/                           İlan Koçu (Vercel kök dizini)
-  api/                         check · text-coach · photo · health (sunucu fonksiyonları)
+web/                           İlan Koçu ve Sayfa Kurucu (Vercel kök dizini)
+  api/                         check · text-coach · photo · compose · health (sunucu fonksiyonları)
   lib/                         Jev ve Gemini istemcileri, istek doğrulama ve sınırı
   public/                      index · koc · fiyatlandirma · is-modeli sayfaları
   public/shared/seller/        satıcı motorları: tutarlılık, metin, fotoğraf, fiyat, sıra, rapor
+  public/shared/kurucu/        Sayfa Kurucu: içerik şeması, bileşen kataloğu, Jev soruları, sayfa kurma
+  public/bilesen/hyperui/      HyperUI bileşenleri ve derlenmiş CSS (MIT, KAYNAK.md)
   public/shared/ext/           eklenti motorlarının otomatik kopyası
 scripts/sync-shared.mjs
 test/                          testler, sahte Jev ve Gemini, örnek sayfalar ve fotoğraflar

@@ -319,30 +319,3 @@ details.sec .body { margin-top: 12px; display: grid; gap: 10px; font-size: .94re
 }
 button.pill { border: 0; cursor: pointer; font-family: inherit; }
 
-/* ---------- Sayfa Kurucu ---------- */
-.kurucu { padding-top: 28px; padding-bottom: 48px; }
-.k-intro { max-width: 70ch; margin-bottom: 18px; }
-.k-intro .lead { margin-top: 10px; }
-.k-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.k-top .panel + .panel { margin-top: 0; }
-textarea.code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: .82rem; line-height: 1.45; min-height: 420px; tab-size: 2; }
-.k-picks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
-.k-picks > li { border: 1px solid var(--line); border-radius: var(--radius-s); padding: 12px 14px; display: grid; gap: 8px; }
-.k-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.k-row .pill { white-space: nowrap; }
-.k-probs { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .85rem; }
-.k-probs li { display: grid; grid-template-columns: minmax(0, 12em) 1fr 3.2em; gap: 8px; align-items: center; color: var(--muted); }
-.k-probs li.on { color: var(--ink); font-weight: 650; }
-.k-probs b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-.k-pbar { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
-.k-pbar i { display: block; height: 100%; background: var(--brand); }
-.k-change select { width: auto; max-width: 100%; }
-.k-preview { margin-top: 16px; }
-.k-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.k-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.k-frame { position: relative; border: 1px solid var(--line); border-radius: var(--radius-s); background: #fff; overflow: hidden; }
-.k-frame iframe { display: block; width: 100%; height: min(860px, 78vh); min-height: 560px; border: 0; background: #fff; }
-.k-frame.mobil { max-width: 390px; margin: 0 auto; }
-.k-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
-.k-empty[hidden] { display: none; }
-@media (max-width: 900px) { .k-top { grid-template-columns: 1fr; } textarea.code { min-height: 300px; } }

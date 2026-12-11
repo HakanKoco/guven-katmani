@@ -6,7 +6,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { startServer } from "./mock-jev-server.mjs";
 import { startDevServer } from "../web/dev-server.mjs";
-import { PRESETS } from "../web/public/shared/kurucu/presets.js";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const setEnv = (o) => { for (const [k, v] of Object.entries(o)) v == null ? delete process.env[k] : (process.env[k] = v); };
@@ -127,27 +126,6 @@ try {
     setEnv({ GEMINI_MODEL: "gemini-test" });
   });
 
-  await t("sayfa kurucu: Jev bölüm başına bileşen seçer, geçersiz içerik 400", async () => {
-    const r = await post("compose", { content: PRESETS.fatura.icerik });
-    assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(r.body.provider, "jev");
-    assert.equal(r.body.picks.giris.kaynak, "jev");
-    assert.equal(r.body.picks.rakamlar.kaynak, "tek");
-    assert.ok(r.body.picks.giris.adaylar.length >= 2);
-    assert.equal((await post("compose", { content: { marka: "X" } })).status, 400);
-    assert.equal((await post("compose", { content: "x" })).status, 400);
-  });
-
-  await t("sayfa kurucu: model yoksa kurallarla seçer ve bunu söyler", async () => {
-    setEnv({ JEV_API_KEY: "", GEMINI_API_KEY: "" });
-    const r = await post("compose", { content: PRESETS.kamp.icerik });
-    assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(r.body.provider, null);
-    assert.match(r.body.uyari, /kurallara göre/);
-    assert.ok(Object.values(r.body.picks).every((p) => p.kaynak !== "jev"));
-    setEnv({ JEV_API_KEY: "test-jev", GEMINI_API_KEY: "test-gemini" });
-  });
-
   await t("anahtar yoksa anlaşılır hata", async () => {
     setEnv({ JEV_API_KEY: "", GEMINI_API_KEY: "" });
     const h = await fetch(`${B}/api/health`).then((x) => x.json());
@@ -159,7 +137,7 @@ try {
   });
 
   await t("sayfalar servis ediliyor", async () => {
-    for (const p of ["/", "/koc", "/kurucu", "/fiyatlandirma", "/is-modeli", "/shared/ext/compare.js", "/assets/site.css", "/bilesen/hyperui/hyperui.css", "/bilesen/hyperui/banners-1.html"]) {
+    for (const p of ["/", "/koc", "/fiyatlandirma", "/is-modeli", "/shared/ext/compare.js", "/assets/site.css"]) {
       const res = await fetch(B + p);
       assert.equal(res.status, 200, p);
     }

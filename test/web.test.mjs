@@ -105,6 +105,18 @@ try {
     setEnv({ GEMINI_MODEL: "gemini-test", GEMINI_TIMEOUT_MS: null });
   });
 
+  await t("model yoğunsa (503) yedek modele geçer, ikisi de yoğunsa anlaşılır hata", async () => {
+    setEnv({ GEMINI_MODEL: "busy-model" });
+    let r = await post("photo", photo("yan.jpg"));
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.model, "gemini-yedek");
+    setEnv({ GEMINI_FALLBACK_MODEL: "busy-model-2" });
+    r = await post("photo", photo("yan.jpg"));
+    assert.equal(r.status, 503);
+    assert.match(r.body.error, /yoğun/);
+    setEnv({ GEMINI_MODEL: "gemini-test", GEMINI_FALLBACK_MODEL: "gemini-yedek" });
+  });
+
   await t("düşünme ayarını desteklemeyen model ayarsız yeniden denenir", async () => {
     setEnv({ GEMINI_MODEL: "no-thinking" });
     const r = await post("photo", photo("konsol.jpg"));

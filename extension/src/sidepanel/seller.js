@@ -169,13 +169,19 @@ export async function sellerView(state, settings, tabId) {
     ));
   }
   if (S.error) parts.push(h("div", { class: "notice err" }, S.error));
-  if (saved) parts.push(...reportView(saved.report, { stale }));
+  if (saved) parts.push(...reportView(saved.report, { stale, draft: d }));
   return parts;
 }
 
 const GRADE = (s) => (s >= 80 ? ["v-tutarli", "Yayına hazır"] : s >= 60 ? ["v-dikkat", "İyileştirilebilir"] : ["v-riskli", "Önce düzelt"]);
 
-function reportView(r, { stale }) {
+function rankNoGain(rank, draft) {
+  if (rank.before <= Math.max(2, Math.ceil(rank.total * 0.15))) return "Bu sinyallerde zaten öndesin.";
+  if (draft.agirHasar === "Evet") return "Ağır hasar kaydını dürüstçe yazmak liste sırasını yükseltmez; ama alıcı ilanı açınca güveni korur. Sırayı en çok fiyat etkiler.";
+  return "Başlık bu sinyallerde sıranı değiştirmiyor; sırayı en çok fiyat etkiler.";
+}
+
+function reportView(r, { stale, draft }) {
   const out = [];
   if (r.errors.length) out.push(h("div", { class: "notice err small" }, r.errors.join(" ")));
   if (r.overall != null) {
@@ -197,7 +203,7 @@ function reportView(r, { stale }) {
     out.push(h("section", { class: "card" },
       h("div", {}, `Bu aramadaki ${r.rank.total} ilan arasında tahmini liste çekiciliği sıran: `,
         h("b", { class: "big" }, `${r.rank.before}.`),
-        r.rank.after < r.rank.before ? [" Önerilerle: ", h("b", { class: "big ok" }, `${r.rank.after}.`)] : " Bu sinyallerde öndesin."),
+        r.rank.after < r.rank.before ? [" Önerilerle: ", h("b", { class: "big ok" }, `${r.rank.after}.`)] : ` ${rankNoGain(r.rank, draft)}`),
       h("p", { class: "small muted", style: "margin:6px 0 0" }, "Tahmin, alıcının liste satırında gördüğü başlığa ve fiyatın emsallere göre yerine dayanır; Sahibinden'in sıralama algoritması değildir."),
     ));
   }

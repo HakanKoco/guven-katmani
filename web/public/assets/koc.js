@@ -183,7 +183,22 @@ function renderDamageSummary() {
 
 // ---------- Fotoğraflar ----------
 let photoSeq = 0;
+// Sıra iyileşmiyorsa nedenini dürüstçe söyle
+function rankNoGain(rank, draft) {
+  if (rank.before <= Math.max(2, Math.ceil(rank.total * 0.15))) return "Bu sinyallerde zaten öndesin.";
+  if (draft.agirHasar === "Evet") return "Ağır hasar kaydını dürüstçe yazmak liste sırasını yükseltmez; ama alıcı ilanı açınca güveni korur. Sırayı en çok fiyat etkiler.";
+  return "Başlık bu sinyallerde sıranı değiştirmiyor; sırayı en çok fiyat etkiler.";
+}
+
 const queue = [];
+function retryPhoto(p) {
+  if (!state.health.photo || p.status !== "hata") return;
+  p.status = "bekliyor";
+  p.error = null;
+  queue.push(p);
+  pump();
+  renderThumbs();
+}
 let running = 0;
 
 async function resize(file) {
@@ -241,7 +256,7 @@ function renderThumbs() {
       const isCover = rep?.cover?.id === p.id;
       const statusEl =
         p.status === "analiz" ? h("span", { class: "spinner", "aria-label": "Analiz ediliyor" })
-        : p.status === "hata" ? h("span", { class: "pill bad", title: p.error }, "Hata")
+        : p.status === "hata" ? h("button", { class: "pill bad", title: `${p.error || "Analiz edilemedi"} (yeniden denemek için tıkla)`, onclick: () => retryPhoto(p) }, "Yeniden dene")
         : p.status === "tamam" ? h("span", { class: `pill ${p.score >= 70 ? "ok" : p.score >= 40 ? "warn" : "bad"}` }, `${p.score}`)
         : h("span", { class: "pill" }, state.health.photo ? "Sırada" : "—");
       const ang = p.analysis?.aci ? ANGLE_LABEL[p.analysis.aci] || p.analysis.aci : "";
@@ -316,6 +331,7 @@ async function analyze(e) {
   }
   const btn = $("analyzeBtn");
   btn.disabled = true;
+  state.photos.filter((p) => p.status === "hata").forEach(retryPhoto);
   setReport(h("p", {}, h("span", { class: "spinner" }), " İlanın bir alıcının gözüyle okunuyor…"));
 
   const [chk, txt] = await Promise.allSettled([post("/api/check", { draft }), post("/api/text-coach", { draft })]);
@@ -382,7 +398,7 @@ function renderReport() {
   if (r.rank?.available) {
     out.push(h("div", { class: "rank" },
       h("div", {}, "Bu aramadaki ", h("b", {}, `${r.rank.total} ilan`), " arasında tahmini liste çekiciliği sıran:"),
-      h("strong", {}, `${r.rank.before}.`), r.rank.after < r.rank.before ? h("span", {}, "  Önerileri uygularsan: ", h("strong", {}, `${r.rank.after}.`)) : h("span", { class: "muted" }, "  Bu sinyallerde zaten öndesin."),
+      h("strong", {}, `${r.rank.before}.`), r.rank.after < r.rank.before ? h("span", {}, "  Önerileri uygularsan: ", h("strong", {}, `${r.rank.after}.`)) : h("span", { class: "muted" }, `  ${rankNoGain(r.rank, state.draft)}`),
       h("p", { class: "small muted", style: "margin-top:6px" }, "Tahmin, alıcının liste satırında gördüğü iki şeye dayanır: başlığın netliği ve fiyatın emsallere göre yeri. Sahibinden'in sıralama algoritması değildir."),
     ));
   } else {

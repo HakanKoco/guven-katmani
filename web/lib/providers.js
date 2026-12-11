@@ -44,7 +44,14 @@ async function geminiGenerate(parts, schema) {
   const models = [g.model, g.fallbackModel].filter((m, i, a) => m && a.indexOf(m) === i);
   const timeoutMs = Number(env("GEMINI_TIMEOUT_MS", "12000")) || 12000;
   let lastErr;
-  for (const model of models) {
+  const started = Date.now();
+  const chain = [...models, models[0]]; // yoğunlukta ilk modele son bir kez daha dön
+  for (const [i, model] of chain.entries()) {
+    if (i === models.length) {
+      // Son tur yalnızca geçici hatalarda ve süre yetiyorsa (Vercel sınırı 30 sn)
+      if (!(lastErr && [429, 503].includes(lastErr.status)) || Date.now() - started > 12000) break;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
     for (const withThinking of [true, false]) {
       const generationConfig = { responseMimeType: "application/json", responseSchema: schema, temperature: 0 };
       if (withThinking) generationConfig.thinkingConfig = { thinkingLevel: "low" };
@@ -54,7 +61,7 @@ async function geminiGenerate(parts, schema) {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": g.apiKey },
           body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig }),
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(Math.max(3000, Math.min(timeoutMs, 27000 - (Date.now() - started)))),
         });
       } catch (e) {
         const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError";
@@ -68,7 +75,15 @@ async function geminiGenerate(parts, schema) {
         break;
       }
       if (res.status === 401 || res.status === 403) throw new ProviderError("Gemini API anahtarı geçersiz.", 502);
-      if (res.status === 429) throw new ProviderError("Gemini kotası doldu, biraz sonra yeniden dene.", 429);
+      if (res.status === 429 || res.status >= 500) {
+        // Model yoğun ya da kota dolu: sıradaki modeli dene (yoğunluk genelde modele özeldir).
+        const t = await res.text().catch(() => "");
+        console.error(`[gemini] ${model}: HTTP ${res.status} ${t.slice(0, 200)}`);
+        lastErr = res.status === 429
+          ? new ProviderError("Görsel modelin kotası doldu, biraz sonra yeniden dene.", 429)
+          : new ProviderError("Görsel model şu an çok yoğun, biraz sonra yeniden dene.", 503);
+        break;
+      }
       if (!res.ok) {
         const t = await res.text().catch(() => "");
         if (res.status === 400 && withThinking && /thinking/i.test(t)) continue; // ayarsız yeniden dene

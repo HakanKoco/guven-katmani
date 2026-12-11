@@ -317,3 +317,4 @@ details.sec .body { margin-top: 12px; display: grid; gap: 10px; font-size: .94re
   .score .num { font-size: 3.2rem; }
   section.block { padding: 44px 0; }
 }
+button.pill { border: 0; cursor: pointer; font-family: inherit; }

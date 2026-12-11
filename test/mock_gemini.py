@@ -35,6 +35,8 @@ class H(BaseHTTPRequestHandler):
             self.send_response(403); self.end_headers(); self.wfile.write(b'{"error":{"message":"bad key"}}'); return
         if "missing-model" in self.path:
             self.send_response(404); self.end_headers(); self.wfile.write(b"{}"); return
+        if "busy-model" in self.path:
+            self.send_response(503); self.end_headers(); self.wfile.write(b'{"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}'); return
         if "slow-model" in self.path:
             import time; time.sleep(3)
         if "no-thinking" in self.path and "thinkingConfig" in body["generationConfig"]:

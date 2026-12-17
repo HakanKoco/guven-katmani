@@ -148,7 +148,9 @@ export async function sellerView(state, settings, tabId) {
     h("h2", {}, d.title || "Başlık henüz yazılmadı"),
     meta && h("div", { class: "meta small muted" }, meta),
     h("div", { class: "small", style: "margin-top:6px" }, h("b", {}, "Şemaya göre dürüst ifade: "), honestPhrase(d)),
-    src.type === "form" && h("div", { class: "small muted" }, `${src.photos.length} fotoğraf`),
+    src.type === "form" && h("div", { class: "small muted" }, src.photos.length ? `${src.photos.length} fotoğraf (bilgisayardan eklediklerin; telefondan eklenenler burada görünmez)` : "Henüz fotoğraf eklemedin. Bilgisayardan eklediğin fotoğraflar burada sayılır."),
+    src.type === "form" && src.diagnostics?.empty?.length > 0 && h("div", { class: "small muted" }, `Henüz doldurmadığın alanlar: ${src.diagnostics.empty.join(", ")}`),
+    src.type === "form" && src.diagnostics?.tramerFrom === "aciklama" && h("div", { class: "small muted" }, "Formda tramer alanı yok; tramer bilgisi açıklamandan okundu."),
     src.type === "ilan" && !d.damageKnown && h("div", { class: "small muted" }, "Boya-değişen şeması bu sayfadan okunamadı; kontrol başlık ve açıklamaya dayanır."),
     src.diagnostics?.missing?.length > 0 && h("div", { class: "small muted" }, `Formda okunamayan alanlar: ${src.diagnostics.missing.join(", ")}`),
   ));

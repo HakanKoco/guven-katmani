@@ -5,7 +5,7 @@
 
 Güven Katmanı iki taraflı bir ürün:
 
-- **Satıcılar için İlan Koçu (v0.4: eklentinin "Satıcı" sekmesi + web sürümü):** Satıcı ilanını yayınlamadan önce bir alıcının gözüyle kontrol eder. Sahibinden'de yan paneldeki **Satıcı** sekmesinde çalışır; aynı kontroller https://guven-katmani.vercel.app/koc adresinde eklentisiz de kullanılabilir. Uygulama başlık ile şemanın çelişip çelişmediğine, fotoğrafların yeterli olup olmadığına, fiyatın emsallerin neresinde durduğuna ve alıcının soracağı bilgilerin eksik olup olmadığına bakar. Satıcı ne yapması gerektiğini etkisine göre sıralı bir listede görür.
+- **Satıcılar için İlan Koçu (v0.5: eklentinin "Satıcı" sekmesi + web sürümü):** Satıcı ilanını yayınlamadan önce bir alıcının gözüyle kontrol eder. Sahibinden'in ilan verme formunda, satıcı yazarken yan paneldeki **Satıcı** sekmesinde çalışır; aynı kontroller https://guven-katmani.vercel.app/koc adresinde eklentisiz de kullanılabilir. Uygulama başlık ile şemanın çelişip çelişmediğine, fotoğrafların yeterli olup olmadığına, fiyatın emsallerin neresinde durduğuna ve alıcının soracağı bilgilerin eksik olup olmadığına bakar. Satıcı ne yapması gerektiğini etkisine göre sıralı bir listede görür.
 - **Alıcılar için tarayıcı eklentisi (v0.2'den beri):** Sahibinden arama listesindeki her ilanı alıcının kriterlerine göre yeşil, kırmızı ya da gri işaretler. Alıcı beğendiği ilanları "+" ile listesine ekler ve Hızlı karar moduyla eler.
 
 4 Aralık dersindeki geri bildirim üzerine ürünün odağı satıcıya kaydı: *"Güven Katmanı alıcıları değil satıcıları hedeflemeli."* Para satıcı tarafından gelir. Ücretsiz alıcı eklentisi ise talebi yaratır: alıcı tutarsız ilanı kırmızı görür, satıcı da ilanının kırmızı görünmesini istemez. Ayrıntılar [İş modeli](#iş-modeli) bölümünde.
@@ -50,10 +50,11 @@ Dürüstlük ilkeleri:
 - **Sıra bir tahmindir.** Sahibinden'in sıralama algoritmasını bilmiyoruz. Tahmin, alıcının liste satırında gördüğü iki sinyale dayanır: başlığın netliği ve fiyatın emsallere göre yeri. Tutarsız bir ilan "hatasız" yazsa bile yüksek puan almaz, çünkü alıcı onu açınca eklenti kırmızı gösterir. Arayüz bunu açıkça yazar.
 - **Fiyatlar ilan fiyatıdır**, gerçekleşen satış fiyatı değil. Arayüz bunu da açıkça yazar.
 
-### Eklentide: Satıcı sekmesi (v0.4)
+### Eklentide: Satıcı sekmesi (v0.5)
 - Sahibinden'de yan paneli açıp **Satıcı** sekmesine geçince eklenti ilanını okur:
-  - Yayındaki ilanın açıkken başlığı, açıklamayı, fiyatı, km'yi ve şemayı sayfadan alır.
-  - İlan verme formunu okuma: formun gerçek yapısı incelendikten sonra eklenecek (yapılıyor).
+  - **İlan verme formunda** (`banaozel.sahibinden.com/ilan-ver/…`): satıcı yazarken başlığı, açıklamayı, fiyatı, km'yi, ağır hasar kaydını ve boya-değişen şemasını formdan okur; araç modeli ve yılı formun üstündeki araç bilgisinden gelir. Formda tramer alanı yok; satıcı açıklamaya yazdıysa yalnızca "tramer" geçen cümleden okunur. Henüz doldurulmamış alanlar panelde listelenir. Okuyucu (`extension/src/content/seller-form-parser.js`) Sahibinden'in gerçek form yapısıyla test edilir (`test/fixtures/ilan-ver-adim-2.html`, kişisel bilgiler çıkarılmış).
+  - **Fotoğraflar:** Satıcı bilgisayardan fotoğraf eklediği anda (dosya seçme ya da sürükle-bırak) eklenti onları küçültüp yalnızca panele verir; Sahibinden'e bir şey yazılmaz.
+  - **Yayındaki ilanında:** başlığı, açıklamayı, fiyatı ve km'yi ilan sayfasından alır.
 - **Emsaller:** Son açtığın Sahibinden araması emsal olarak saklanır. Fiyat konumu ve liste sırası buna göre hesaplanır; ek istek gönderilmez.
 - **Kontroller:** İlan Koçu sunucusunda (Vercel) çalışır; Jev ve Gemini anahtarları orada durur, eklentiye anahtar girmek gerekmez. Rapor panelde gösterilir: puan, yapılacaklar, liste sırası tahmini, kopyalanabilir başlık ve açıklama cümleleri, fiyat bantları.
 - **Değişiklik takibi:** İlan değişince rapor "eski" olarak işaretlenir ve tek tıkla yeniden kontrol edilir.
@@ -170,7 +171,7 @@ Refleksler:
 ## Kurulum
 
 ### Alıcı eklentisi
-1. Kurulum paketini indir: [**release/guven-katmani-v0.4.0.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.4.0.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte olmalı.
+1. Kurulum paketini indir: [**release/guven-katmani-v0.5.0.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.5.0.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte olmalı.
 2. `chrome://extensions` → sağ üstte **Geliştirici modu** → **Paketlenmemiş öğe yükle** → `manifest.json` dosyasının bulunduğu klasörü seç.
 3. Açılan **Ayarlar** sayfasında Jev sağlayıcısını seç ve API anahtarını gir. Önce **Bağlantıyı test et**, sonra **Kaydet**. İlan Koçu adresi varsayılan olarak `https://guven-katmani.vercel.app`; farklı bir adrese kurduysan burada değiştir.
    - TypeSafe: https://console.typesafe.ai/settings/keys
@@ -215,7 +216,8 @@ koc.html ──► /api/check        ─► compare.js (eklentiyle aynı motor) 
 - Boya-değişen şeması gerçek ilan sayfasında henüz okunamıyor. Bu yüzden "Benim ilanım" köprüsünde şema boş gelebilir; satıcı şemayı İlan Koçu'nda işaretler.
 - İlan Koçu'ndaki sıra tahmini Sahibinden'in sıralama algoritması değildir. Fiyat bantları ilan fiyatlarına dayanır.
 - Ödeme, kullanıcı hesabı ve ücretsiz kota henüz yok; demo sürümünde bütün özellikler açık.
-- Satıcı sekmesi Sahibinden'in ilan verme formunu henüz okumuyor; şimdilik yayındaki ilan sayfasında çalışıyor.
+- Satıcı sekmesi fotoğrafları yalnızca bilgisayardan eklendikleri anda görür: telefondan eklenen ya da sayfa yenilenmeden önce eklenmiş fotoğraflar sayılmaz, formdan silinen fotoğraf panelden düşmez.
+- İlan verme formunda tramer alanı yok; tramer yalnızca açıklamada yazıyorsa okunur.
 - Görsel model (Gemini) yoğun olduğunda yedek modele geçilir; ikisi de yoğunsa fotoğraf "Yeniden dene" olarak işaretlenir.
 - Jev'in Türkçe kalibrasyonu ve fotoğraf modelinin doğruluğu henüz elle etiketlenmiş verilerle ölçülmedi.
 

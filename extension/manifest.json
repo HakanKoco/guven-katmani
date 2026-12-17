@@ -2,33 +2,62 @@
   "manifest_version": 3,
   "name": "Güven Katmanı · İlan Denetçisi",
   "short_name": "Güven Katmanı",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Sahibinden araç ilanları için güven katmanı: alıcıya listede tutarlı ilanları gösterir, satıcıya ilanını yayınlamadan önce alıcı gözüyle kontrol ettirir.",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "sidePanel"],
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
   "host_permissions": [
     "https://www.sahibinden.com/*",
+    "https://banaozel.sahibinden.com/*",
     "https://api.typesafe.ai/*",
     "https://openrouter.ai/*",
     "https://guven-katmani.vercel.app/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],
-  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
   "background": {
     "service_worker": "src/background/service-worker.js",
     "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["https://www.sahibinden.com/ilan/vasita-*"],
-      "js": ["src/content/parser.js", "src/content/content.js"],
+      "matches": [
+        "https://www.sahibinden.com/ilan/vasita-*"
+      ],
+      "js": [
+        "src/content/parser.js",
+        "src/content/content.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.sahibinden.com/*"],
-      "exclude_matches": ["https://www.sahibinden.com/ilan/*"],
-      "js": ["src/content/list-parser.js", "src/content/list.js"],
+      "matches": [
+        "https://banaozel.sahibinden.com/*"
+      ],
+      "js": [
+        "src/content/seller-form-parser.js",
+        "src/content/seller-form.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.sahibinden.com/*"
+      ],
+      "exclude_matches": [
+        "https://www.sahibinden.com/ilan/*"
+      ],
+      "js": [
+        "src/content/list-parser.js",
+        "src/content/list.js"
+      ],
       "run_at": "document_idle"
     }
   ],

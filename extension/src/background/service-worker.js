@@ -9,7 +9,7 @@ import { askJev } from "./jev-client.js";
 import { compare } from "./compare.js";
 import { classifyRow, peerRatios, DEFAULT_CRITERIA, STATUS_LABEL } from "./classify.js";
 
-const SAHIBINDEN = /^https:\/\/www\.sahibinden\.com\//;
+const SAHIBINDEN = /^https:\/\/(www|banaozel)\.sahibinden\.com\//; // banaozel: ilan verme formu (satıcı)
 const CONCURRENCY = 4;
 
 chrome.runtime.onInstalled.addListener((details) => {

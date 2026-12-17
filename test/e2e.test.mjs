@@ -285,21 +285,39 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
 // Satıcı sekmesi: ilan verme formundan gelen taslak + son arama emsal olarak
 // ---------------------------------------------------------------------
 {
+  // Sahibinden'in ilan verme formu (kaydedilmiş gerçek yapı, kişisel bilgiler çıkarılmış); eklenti bunu kendisi okur
+  await context.route("https://banaozel.sahibinden.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: fs.readFileSync(path.join(root, "test/fixtures/ilan-ver-adim-2.html")) }));
+  const FORM_URL = "https://banaozel.sahibinden.com/ilan-ver/adim-2?classifiedId=1000000001";
   const formPage = await context.newPage();
-  // Sekme kimliği için eklentinin adresini görebildiği bir sayfa (yerel sunucu); form verisi aşağıda doğrudan yazılır.
-  await formPage.goto("http://127.0.0.1:3010/fiyatlandirma");
+  await formPage.goto(FORM_URL);
   await formPage.waitForLoadState("load");
-  const formTab = await sw.evaluate(async (u) => (await chrome.tabs.query({})).find((t) => t.url === u)?.id, "http://127.0.0.1:3010/fiyatlandirma");
-  assert.ok(formTab, "test sekmesi bulunamadı");
-  const toDataUrl = (f) => "data:image/jpeg;base64," + fs.readFileSync(path.join(root, "test/fixtures/photos", f)).toString("base64");
-  const photos = ["on-capraz.jpg", "yan.jpg", "karanlik-on.jpg", "belge.jpg"].map((f, i) => ({ id: `p${i}`, name: f, dataUrl: toDataUrl(f) }));
-  const draft = {
-    model: "BMW 320i M Sport", year: "2021", km: "48.000", price: "3.390.000",
-    title: "SAHİBİNDEN HATASIZ 2021 BMW 320İ M SPORT!!",
-    description: "Araç hatasızdır, kazasızdır.\nSadece sol ön kapıda park sırasında oluşan çizik nedeniyle boya vardır.\nBakımları yetkili serviste yapıldı.\nCiddi alıcılar arasın, detaylar telefonda.",
-    agirHasar: "Hayır", tramer: { durum: "var", tutar: "8.500" }, parts: { "Sol Ön Kapı": "boyali" },
-  };
-  await sw.evaluate(({ id, draft, photos }) => chrome.storage.session.set({ [`tab:${id}`]: { kind: "seller", status: "form", draft, photos, at: Date.now() } }), { id: formTab, draft, photos });
+  const formTab = await sw.evaluate(async (u) => (await chrome.tabs.query({})).find((t) => t.url === u)?.id, FORM_URL);
+  assert.ok(formTab, "form sekmesi bulunamadı");
+  // satıcı formu doldurur
+  await formPage.fill("#title", "SAHİBİNDEN HATASIZ 2021 BMW 320İ M SPORT!!");
+  await formPage.fill(".ql-editor", "Araç hatasızdır, kazasızdır.\nSadece sol ön kapıda park sırasında oluşan çizik nedeniyle boya vardır, 8.500 TL tramer kaydı var.\nBakımları yetkili serviste yapıldı.\nCiddi alıcılar arasın, detaylar telefonda.");
+  await formPage.evaluate(() => document.querySelector(".ql-editor").classList.remove("ql-blank")); // Quill doluyken bu sınıfı kaldırır
+  await formPage.fill("#price", "3.390.000");
+  await formPage.fill("#a4", "48.000");
+  await formPage.selectOption("#a116445", { label: "Hayır" });
+  for (let i = 1; i <= 13; i++) await formPage.check(`#s${i}_-1-input`);
+  await formPage.check("#s9_101962-input"); // Sol Ön Kapı: boyalı
+  // fotoğraflar bilgisayardan eklenir; eklenti eklendikleri anda yakalar
+  await formPage.setInputFiles("#photo-section input[type=file]", ["on-capraz.jpg", "yan.jpg", "karanlik-on.jpg", "belge.jpg"].map((f) => path.join(root, "test/fixtures/photos", f)));
+  const draftOf = async () => (await sw.evaluate((id) => chrome.storage.session.get(`tab:${id}`), formTab))[`tab:${formTab}`];
+  let st = null;
+  for (let i = 0; i < 40; i++) {
+    st = await draftOf();
+    if (st?.kind === "seller" && st.photos?.length === 4 && st.draft?.parts?.["Sol Ön Kapı"]) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  assert.equal(st?.kind, "seller", "form okunup panele gönderilmeli");
+  assert.equal(st.draft.model, "BMW 5 Serisi 520i M Sport");
+  assert.equal(st.draft.km, "48.000");
+  assert.deepEqual(st.draft.tramer, { durum: "var", tutar: "8.500" });
+  assert.deepEqual(st.draft.parts, { "Sol Ön Kapı": "boyali" });
+  assert.equal(st.photos.length, 4, "eklenen fotoğraflar yakalanmalı");
+  assert.match(st.photos[0].dataUrl, /^data:image\/jpeg;base64,/);
   const ls = await sw.evaluate(async () => (await chrome.storage.local.get("lastSearch")).lastSearch);
   assert.equal(ls.rows.length, 10, "son arama emsal olarak saklanmalı");
 
@@ -314,6 +332,7 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
   await sp2.click("button:has-text(\"İlanımı kontrol et\")");
   await sp2.waitForSelector(".score .num", { timeout: 20000 });
   const txt = await sp2.textContent("#app");
+  assert.match(await sp2.textContent("#app"), /İlan verme formundan okundu/);
   assert.match(txt, /hatasız \/ boyasız/);
   assert.match(txt, /1 parça boyalı, 8\.500 TL tramerli/);
   assert.match(txt, /tahmini liste çekiciliği sıran/);
@@ -322,14 +341,14 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
   assert.match(txt, /Önerilen başlık/);
   await sp2.screenshot({ path: path.join(out, "panel-satici-rapor.png"), fullPage: true });
 
-  // Form değişince rapor "eski" olarak işaretlenir
-  await sw.evaluate(({ id, draft, photos }) => chrome.storage.session.set({ [`tab:${id}`]: { kind: "seller", status: "form", draft: { ...draft, title: "2021 BMW 320i M Sport, 48.000 km, 1 parça boyalı, 8.500 TL tramerli" }, photos, at: Date.now() } }), { id: formTab, draft, photos });
+  // Satıcı formdaki başlığı düzeltince rapor "eski" olarak işaretlenir
+  await formPage.fill("#title", "2021 BMW 320i M Sport, 48.000 km, 1 parça boyalı, 8.500 TL tramerli");
   await sp2.waitForSelector("button:has-text(\"Değişiklikleri kontrol et\")");
   await sp2.click("button:has-text(\"Değişiklikleri kontrol et\")");
   await sp2.waitForSelector("button:has-text(\"Yeniden kontrol et\")", { timeout: 20000 });
   await sp2.close();
   await formPage.close();
-  console.log("satıcı sekmesi: form taslağı, fotoğraflar, emsal ve rapor OK");
+  console.log("satıcı sekmesi: gerçek ilan verme formu okunur, fotoğraflar yakalanır, emsal ve rapor OK");
 }
 
 console.log("e2e: tüm senaryolar geçti");

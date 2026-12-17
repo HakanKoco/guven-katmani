@@ -168,6 +168,8 @@ await opt.waitForSelector("#testResult.ok", { timeout: 5000 });
 console.log("bağlantı testi:", await opt.textContent("#testResult"));
 
 
+
+
 // =================== GÜVEN KATMANI: LİSTE ===================
 await setSettings(baseSettings);
 await sw.evaluate(() => chrome.storage.local.remove(["results", "titleCache", "myList", "criteria"]));
@@ -350,6 +352,25 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
   await formPage.close();
   console.log("satıcı sekmesi: gerçek ilan verme formu okunur, fotoğraflar yakalanır, emsal ve rapor OK");
 }
+
+// ---------------------------------------------------------------------
+// Doğruluk ölçümü: incelenen ilanlar etiketleme tablosu olarak iner
+// ---------------------------------------------------------------------
+const opt2 = await context.newPage();
+await opt2.goto(`chrome-extension://${extId}/src/options/options.html`);
+await opt2.waitForFunction(() => /ilan incelendi/.test(document.getElementById("olcumSayi").textContent), null, { timeout: 8000 }).catch(async (e) => {
+  console.log("ÖLÇÜM:", await opt2.textContent("#olcumSayi"), JSON.stringify(Object.values((await sw.evaluate(() => chrome.storage.local.get("results"))).results || {}).map((r) => [r.ilanNo, Boolean(r.result)])));
+  throw e;
+});
+const incelenen = Number((await opt2.textContent("#olcumSayi")).match(/\d+/)[0]);
+assert.ok(incelenen >= 1, "önceki adımlarda incelenen ilanlar tabloya girmeli");
+const [olcumDl] = await Promise.all([opt2.waitForEvent("download"), opt2.click("#olcumIndir")]);
+const olcumCsvMetin = fs.readFileSync(await olcumDl.path(), "utf8");
+assert.match(olcumDl.suggestedFilename(), /^guven-katmani-olcum-\d{4}-\d{2}-\d{2}\.csv$/);
+assert.match(olcumCsvMetin, /^\uFEFFilan_no;baslik;fiyat;adres;eklenti_sonucu;eklenti_puani;bulgular;sema_okundu;incelendi;senin_kararin;neden/);
+assert.equal(olcumCsvMetin.trim().split(/\r?\n/).length, incelenen + 1);
+console.log(`doğruluk ölçümü: ${incelenen} ilan tabloya indi`);
+await opt2.close();
 
 console.log("e2e: tüm senaryolar geçti");
 await context.close();

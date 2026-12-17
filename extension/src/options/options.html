@@ -49,6 +49,15 @@
       <p class="small muted">"İlan Koçu'na gönder" düğmeleri bu adresi açar. Gönderilen bilgiler adresin # kısmında taşınır, sunucuya gitmez; sayfa onları yalnızca senin tarayıcında okur.</p>
     </section>
 
+    <section>
+      <h2>Doğruluk ölçümü</h2>
+      <p class="small muted">Eklentinin incelediği ilanları bir tabloya indir. Her satırın "senin_kararin" sütununa kendi kararını yaz: <b>tutarlı</b>, <b>tutarsız</b> ya da <b>emin değilim</b>; istersen "neden" sütununa kısa bir not ekle. Doldurulan tablo, eklentinin kararlarının senin kararlarınla ne kadar örtüştüğünü ölçmekte kullanılır. Tabloda satıcı bilgisi yok; yalnızca ilan numarası, başlık, fiyat ve eklentinin kararı var.</p>
+      <div class="row">
+        <button id="olcumIndir" type="button">İncelenen ilanları indir (CSV)</button>
+        <span id="olcumSayi" class="small muted"></span>
+      </div>
+    </section>
+
     <div class="row end">
       <span id="saved" class="small muted"></span>
       <button id="save" class="primary">Kaydet</button>

@@ -210,6 +210,15 @@ koc.html ──► /api/check        ─► compare.js (eklentiyle aynı motor) 
 - **Sahibinden'e hiçbir ek istek gönderilmez.** Yalnızca kullanıcının zaten açtığı sayfa okunur.
 - **Taslak ve emsaller** yalnızca satıcının tarayıcısında (localStorage) durur. Sunucu istekleri işler, kaydetmez. Basit bir istek sınırı (IP başına 10 dakikada belirli sayıda istek) uygulanır.
 
+## Doğruluk ölçümü
+
+Eklentinin kararlarının bir insanın kararıyla ne kadar örtüştüğünü ölçmek için:
+
+1. Eklenti açıkken bir aramadan 30–50 ilanı tek tek aç; eklenti her birini inceler ve sonucu saklar.
+2. Eklentinin **Ayarlar** sayfasında "Doğruluk ölçümü" bölümünden **İncelenen ilanları indir (CSV)** düğmesine bas. Tabloda ilan numarası, başlık, fiyat, eklentinin sonucu ve bulguları var; satıcı bilgisi yok.
+3. Her satırın `senin_kararin` sütununa kendi kararını yaz: `tutarlı`, `tutarsız` ya da `emin değilim`. İstersen `neden` sütununa kısa bir not ekle. Excel ya da Google E-Tablolar ile açılabilir.
+4. `node scripts/olcum.mjs doldurulmus.csv --cikti rapor.md` doğruluğu (%95 güven aralığıyla), kesinliği, duyarlılığı, karışıklık tablosunu ve ayrıştığınız ilanları yazar. İki okuma verilir: **katı** (yalnızca "Ciddi tutarsızlık var" tutarsız sayılır) ve **geniş** ("Satıcıya sorulacak noktalar var" da tutarsız sayılır).
+
 ## Bilinen sınırlar
 - Liste rengi **yalnızca başlığa** dayanır; açıklamadaki tutarsızlık ancak ilan açılınca görülür. Bu, Sahibinden'e ek istek göndermeme kararının bedeli.
 - Liste okuyucu gerçek Sahibinden arama sonuçlarında (tablo görünümü) denendi. Galeri görünümü desteklenmiyor.
@@ -219,7 +228,7 @@ koc.html ──► /api/check        ─► compare.js (eklentiyle aynı motor) 
 - Satıcı sekmesi fotoğrafları yalnızca bilgisayardan eklendikleri anda görür: telefondan eklenen ya da sayfa yenilenmeden önce eklenmiş fotoğraflar sayılmaz, formdan silinen fotoğraf panelden düşmez.
 - İlan verme formunda tramer alanı yok; tramer yalnızca açıklamada yazıyorsa okunur.
 - Görsel model (Gemini) yoğun olduğunda yedek modele geçilir; ikisi de yoğunsa fotoğraf "Yeniden dene" olarak işaretlenir.
-- Jev'in Türkçe kalibrasyonu ve fotoğraf modelinin doğruluğu henüz elle etiketlenmiş verilerle ölçülmedi.
+- Jev'in Türkçe kalibrasyonu ve fotoğraf modelinin doğruluğu henüz elle etiketlenmiş verilerle ölçülmedi; ölçüm araçları hazır (bkz. [Doğruluk ölçümü](#doğruluk-ölçümü)).
 
 ## Geliştirme
 ```bash

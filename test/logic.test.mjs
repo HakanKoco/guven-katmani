@@ -5,6 +5,8 @@ import { buildQuestions, buildState } from "../extension/src/background/question
 import { askJev, normalizeAnswer } from "../extension/src/background/jev-client.js";
 import { DEFAULT_SETTINGS } from "../extension/src/shared/config.js";
 import { startServer, answer } from "./mock-jev-server.mjs";
+import { olcumCsv, olcumSayisi, SUTUNLAR } from "../extension/src/shared/olcum.js";
+import { csvOku, kararOku, olc, rapor } from "../scripts/olcum.mjs";
 
 const S = { ...DEFAULT_SETTINGS };
 const dmg = (o = {}) => ({ orijinal: [], lokalBoyali: [], boyali: [], degisen: [], available: true, source: "test", ...o });
@@ -119,6 +121,56 @@ for (const [name, listing, expect] of [["corolla", corolla, "dikkat"], ["clio", 
   const ans = Object.fromEntries(Object.entries(a.answers).map(([k, v]) => [k, normalizeAnswer(v)]));
   const res = compare(listing, ans, S);
   assert.equal(res.verdict.key, expect, `${name}: ${JSON.stringify(res.findings.map((f) => f.id))}`);
+}
+
+// ---- Doğruluk ölçümü: incelenen ilanlar tabloya iner, doldurulan tablo puanlanır ----
+{
+  const sonuc = (key, score, findings = [], schema = "x") => ({ verdict: { key }, score, findings: findings.map((title) => ({ title })), reading: { schema } });
+  const results = {
+    "1100000001": { ilanNo: "1100000001", title: "HATASIZ; 2019 Clio", price: "650.000 TL", url: "https://www.sahibinden.com/ilan/1", savedAt: 2, result: sonuc("riskli", 40, ['"Hatasız" diyor ama şemada boya var']) },
+    "1100000002": { ilanNo: "1100000002", title: "Temiz Corolla", price: "985.000 TL", url: "u2", savedAt: 1, result: sonuc("tutarli", 100, [], null) },
+    "1100000003": { ilanNo: "1100000003", title: "Passat", price: "1.200.000 TL", url: "u3", savedAt: 3, result: sonuc("dikkat", 70, ["Tramer yazılmamış"]) },
+    yarim: { title: "sonucsuz" },
+  };
+  assert.equal(olcumSayisi(results), 3);
+  const csv = olcumCsv(results);
+  assert.ok(csv.startsWith("\uFEFF"), "Excel Türkçe karakterleri doğru açsın diye BOM");
+  const satirlar = csvOku(csv);
+  assert.deepEqual(Object.keys(satirlar[0]), SUTUNLAR);
+  assert.deepEqual(satirlar.map((r) => r.ilan_no), ["1100000003", "1100000001", "1100000002"], "en yeni inceleme üstte");
+  assert.equal(satirlar[1].baslik, "HATASIZ; 2019 Clio", "ayraç içeren başlık bozulmaz");
+  assert.equal(satirlar[2].sema_okundu, "hayır");
+
+  assert.equal(kararOku("Tutarsız"), "tutarsiz");
+  assert.equal(kararOku("tutarli"), "tutarli");
+  assert.equal(kararOku("emin değilim"), "belirsiz");
+  assert.equal(kararOku(""), null);
+  assert.equal(kararOku("belki"), "tanimsiz");
+
+  // kullanıcı tabloyu doldurdu (Google E-Tablolar'dan virgüllü da gelebilir)
+  const dolu = [
+    "ilan_no,baslik,eklenti_sonucu,bulgular,senin_kararin,neden",
+    "1,A,riskli,x,tutarsız,şemada boya var",
+    "2,B,tutarli,,tutarlı,",
+    "3,C,dikkat,tramer yok,tutarlı,tramer zaten önemsiz",
+    "4,D,tutarli,,tutarsız,açıklamada çelişki",
+    "5,E,riskli,y,emin değilim,",
+    "6,F,tutarli,,,",
+  ].join("\n");
+  const s = olc(csvOku(dolu));
+  assert.equal(s.toplam, 6);
+  assert.equal(s.etiketli, 5);
+  assert.equal(s.kesin, 4);
+  assert.equal(s.belirsiz, 1);
+  assert.deepEqual(s.okumalar.kati.matris, { dp: 1, yp: 0, yn: 1, dn: 2 });
+  assert.equal(s.okumalar.kati.dogruluk, 0.75);
+  assert.equal(s.okumalar.kati.kesinlik, 1);
+  assert.equal(s.okumalar.kati.duyarlilik, 0.5);
+  assert.deepEqual(s.okumalar.genis.matris, { dp: 1, yp: 1, yn: 1, dn: 1 }, "geniş okumada 'dikkat' de tutarsız sayılır");
+  const r = rapor(s);
+  assert.match(r, /Doğruluk: %75/);
+  assert.match(r, /küçük bir örneklem/);
+  assert.match(r, /\| 4 \| D \| tutarli \| tutarsız \| açıklamada çelişki/);
 }
 
 console.log("logic: tüm testler geçti");

@@ -1,4 +1,5 @@
 import { PROVIDERS, DEFAULT_SETTINGS, getSettings, saveSettings } from "../shared/config.js";
+import { olcumCsv, olcumSayisi } from "../shared/olcum.js";
 
 const $ = (id) => document.getElementById(id);
 const fields = ["provider", "apiKey", "url", "model", "autoAnalyze", "highlightInPage"];
@@ -113,3 +114,22 @@ async function init() {
 init();
 // Formdaki alan adları dışarıdan da kullanılabilsin diye:
 export { fields };
+
+// ---------- Doğruluk ölçümü: incelenen ilanları etiketleme tablosu olarak indir ----------
+async function olcumGuncelle() {
+  const { results = {} } = await chrome.storage.local.get("results");
+  const n = olcumSayisi(results);
+  $("olcumSayi").textContent = n ? `${n} ilan incelendi.` : "Henüz incelenen ilan yok. Eklenti açıkken birkaç ilan aç.";
+  $("olcumIndir").disabled = !n;
+  return results;
+}
+$("olcumIndir").addEventListener("click", async () => {
+  const results = await olcumGuncelle();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([olcumCsv(results)], { type: "text/csv;charset=utf-8" }));
+  a.download = `guven-katmani-olcum-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
+olcumGuncelle();

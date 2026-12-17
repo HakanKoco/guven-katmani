@@ -20,6 +20,7 @@ const FIXTURES = {
   "2233445566": "ilan-clio.html",
   "3344556677": "ilan-passat.html",
   "1400000003": "ilan-bmw-1400000003.html",
+  "1000000002": "ilan-a8-sema.html", // yayındaki gerçek ilan sayfasının yapısı (şema + parça listesi)
 };
 const urlFor = (no) => `https://www.sahibinden.com/ilan/vasita-otomobil-test-${no}/detay`;
 
@@ -243,6 +244,31 @@ await waitRow("1400000003", "itd-kirmizi");
   await coach.close();
   await p3.close();
   console.log("köprü: ilan → İlan Koçu taslağı OK");
+}
+// Aynı köprü, yayındaki gerçek ilan sayfasının şemasıyla: parçalar standart adlarıyla taslağa geçer
+{
+  const a8 = await context.newPage();
+  await a8.goto(urlFor("1000000002"));
+  const a8tab = await tabIdFor(urlFor("1000000002"));
+  const a8st = await waitState(a8tab, ["done", "error"]);
+  assert.equal(a8st.listing.damage.source, "şema");
+  assert.deepEqual(a8st.listing.damage.degisen, ["Sol Ön Kapı", "Sol Arka Kapı"]);
+  const p4 = await context.newPage();
+  await p4.setViewportSize({ width: 380, height: 900 });
+  await p4.goto(`chrome-extension://${extId}/src/sidepanel/panel.html?tab=${a8tab}`);
+  await p4.waitForSelector("button:has-text(\"Benim ilanım\")");
+  const [coach] = await Promise.all([context.waitForEvent("page"), p4.click("button:has-text(\"Benim ilanım\")")]);
+  await coach.waitForSelector("#imported .notice", { timeout: 10000 });
+  const draft = await coach.evaluate(() => JSON.parse(localStorage.getItem("gk-koc-taslak-v1")));
+  assert.deepEqual(draft.parts, {
+    "Sağ Ön Çamurluk": "lokalBoyali", "Sağ Arka Çamurluk": "lokalBoyali", "Sol Ön Çamurluk": "lokalBoyali",
+    "Sol Ön Kapı": "degisen", "Sol Arka Kapı": "degisen",
+  });
+  await coach.screenshot({ path: path.join(out, "koc-gercek-sema.png"), fullPage: true });
+  await coach.close();
+  await p4.close();
+  await a8.close();
+  console.log("köprü: yayındaki gerçek şema → İlan Koçu taslağı OK");
 }
 await r3.close();
 

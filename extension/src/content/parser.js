@@ -6,10 +6,16 @@
 
   const SELECTORS = {
     title: [".classifiedDetailTitle h1", "h1.classifiedDetailTitle", "[class*='classifiedDetailTitle'] h1", "h1"],
-    price: [".classifiedInfo > h3", ".classified-price-wrapper", "[class*='classifiedInfo'] h3", "[class*='price']"],
-    infoItems: ["ul.classifiedInfoList li", "[class*='classifiedInfoList'] li"],
+    price: [".classifiedPriceValue", ".classifiedInfo > h3", ".classified-price-wrapper", "[class*='classifiedInfo'] h3", "[class*='price']"],
+    // Sahibinden (Aralık 2026): <dl class="classifiedInfoList"><div class="classifiedInfoItem"><dt>KM</dt><dd>…</dd></div>
+    infoItems: ["dl.classifiedInfoList .classifiedInfoItem", "[class*='classifiedInfoList'] .classifiedInfoItem", "ul.classifiedInfoList li", "[class*='classifiedInfoList'] li"],
     description: ["#classifiedDescription", "[id*='lassifiedDescription']", "[class*='classifiedDescription']", "[class*='description']"],
-    damageRoot: ["#classifiedDamage", "[class*='car-damage']", "[class*='carDamage']", "[class*='damage']", "[class*='car-parts']", "[class*='boya']"],
+    // Sahibinden'in kendi şeması: .damage-area > .car-parts (araba çizimi) + .car-damage-info-list (parça listesi).
+    // .car-damage-info yalnızca renk açıklamasıdır (Orijinal / Lokal Boyalı / Boyalı / Değişen); şema değildir.
+    schemaParts: ".damage-area .car-parts > div",
+    schemaList: ".car-damage-info-list ul",
+    schemaLegend: ".car-damage-info",
+    damageRoot: ["#classifiedDamage", ".damage-area", "[class*='carDamage']", "[class*='car-parts']", "[class*='damage']", "[class*='boya']"],
   };
 
   const MAX_SENTENCES = 40;
@@ -43,6 +49,9 @@
     [/^araç durumu$/, "aracDurumu"],
   ];
 
+  const CONTACT_KEY = /^(cep|tel|telefon|gsm|whatsapp|e-?posta)\b/;
+  const PHONE = /(\+?90|0)\s*\(?\d{3}\)?\s*\d{3}\s*\d{2}\s*\d{2}/;
+
   function parseInfo(doc) {
     const info = {};
     let sel = null;
@@ -61,13 +70,14 @@
       }
     }
     // Yedek: "İlan No" yazan her strong/dt'nin yanındaki değeri topla.
+    // Satıcının iletişim bilgileri (telefon vb.) hiçbir zaman toplanmaz.
     if (!Object.keys(info).length) {
       doc.querySelectorAll("strong, dt, th").forEach((k) => {
         const key = oneLine(k.textContent);
-        if (!key || key.length > 30) return;
+        if (!key || key.length > 30 || CONTACT_KEY.test(lower(key))) return;
         const v = k.nextElementSibling;
         const val = oneLine(v ? v.textContent : "");
-        if (val && val.length < 80) info[key] = val;
+        if (val && val.length < 80 && !PHONE.test(val)) info[key] = val;
       });
       if (Object.keys(info).length) sel = "yedek: etiket-değer çiftleri";
     }
@@ -112,6 +122,67 @@
     if (!dmg[cat].includes(p)) dmg[cat].push(p);
   }
 
+  // ---------- Sahibinden'in kendi boya-değişen şeması ----------
+  // Araba çizimi: <div class="car-parts"><div class="front-left-door changed-new"><span>D</span></div>…
+  // Parça listesi: <div class="car-damage-info-list"><ul><li class="pair-title changed-new">Değişen Parçalar</li>
+  //                <li class="selected-damage">Sol Ön Kapı</li>…</ul></div>
+  const SCHEMA_PARTS = {
+    "front-bumper": "Ön Tampon",
+    "front-hood": "Motor Kaputu",
+    "roof": "Tavan",
+    "front-right-mudguard": "Sağ Ön Çamurluk",
+    "front-right-door": "Sağ Ön Kapı",
+    "rear-right-door": "Sağ Arka Kapı",
+    "rear-right-mudguard": "Sağ Arka Çamurluk",
+    "front-left-mudguard": "Sol Ön Çamurluk",
+    "front-left-door": "Sol Ön Kapı",
+    "rear-left-door": "Sol Arka Kapı",
+    "rear-left-mudguard": "Sol Arka Çamurluk",
+    "rear-hood": "Bagaj Kapağı",
+    "rear-bumper": "Arka Tampon",
+  };
+  const SCHEMA_LETTERS = { LB: "lokalBoyali", B: "boyali", D: "degisen" };
+
+  // Sınıf adından durum: "localpainted-new" / "local-painted-new" / "painted-new" / "changed-new" / "original-new"
+  function schemaState(className) {
+    const c = lower(className);
+    if (/local-?painted/.test(c)) return "lokalBoyali";
+    if (/(^|\s)painted/.test(c)) return "boyali";
+    if (/(^|\s)changed/.test(c)) return "degisen";
+    if (/(^|\s)original/.test(c)) return "orijinal";
+    return null;
+  }
+
+  function damageFromSchema(doc, dmg) {
+    let seen = 0;
+    doc.querySelectorAll(SELECTORS.schemaParts).forEach((el) => {
+      const cls = [...el.classList];
+      const key = cls.find((c) => SCHEMA_PARTS[c]);
+      if (!key) return;
+      const letter = oneLine(el.textContent).toUpperCase();
+      const state = schemaState(el.className) || SCHEMA_LETTERS[letter] || (letter ? null : "orijinal");
+      if (!state) return;
+      addPart(dmg, state, SCHEMA_PARTS[key]);
+      seen++;
+    });
+    // Liste, çizimle aynı bilgiyi parça adlarıyla verir; çizim yoksa ya da eksikse tamamlar.
+    doc.querySelectorAll(SELECTORS.schemaList).forEach((ul) => {
+      const title = ul.querySelector(".pair-title");
+      const state = title ? schemaState(title.className) || damageCat(title.textContent) : null;
+      if (!state) return;
+      ul.querySelectorAll(".selected-damage").forEach((li) => {
+        const part = oneLine(li.textContent);
+        // Çizimde başka durumda görünüyorsa listeye uy (liste parça adını açıkça yazar).
+        for (const k of ["orijinal", "lokalBoyali", "boyali", "degisen"]) {
+          if (k !== state) dmg[k] = dmg[k].filter((x) => x !== part);
+        }
+        addPart(dmg, state, part);
+        seen++;
+      });
+    });
+    if (seen) dmg.source = "şema";
+  }
+
   // Tablo biçimi: satırlar parça, sütunlar Orijinal / Boyalı / Değişen.
   function damageFromTable(scope, dmg) {
     scope.querySelectorAll("table").forEach((table) => {
@@ -138,7 +209,8 @@
   // Liste biçimi: "Boyalı Parçalar" etiketi + ardından parça listesi.
   function damageFromLabels(scope, dmg, exclude) {
     const labels = [...scope.querySelectorAll("li, dt, h3, h4, h5, strong, b, span, div, p, th")]
-      .filter((el) => el.children.length <= 1 && damageCat(el.textContent) && !(exclude && exclude.contains(el)));
+      .filter((el) => el.children.length <= 1 && damageCat(el.textContent) && !(exclude && exclude.contains(el)) &&
+        !el.closest(SELECTORS.schemaLegend)); // renk açıklaması şema değildir
     labels.forEach((label) => {
       const cat = damageCat(label.textContent);
       if (label.tagName === "LI") {
@@ -164,7 +236,8 @@
     const { el: rootEl, sel } = firstMatch(doc, SELECTORS.damageRoot);
     const descEl = findDescriptionEl(doc).el; // açıklamadaki "Boyalı" kelimesi şema sanılmasın
     const scope = rootEl || doc.body;
-    damageFromTable(scope, dmg);
+    damageFromSchema(doc, dmg);
+    if (!dmg.source) damageFromTable(scope, dmg);
     if (!dmg.source) damageFromLabels(scope, dmg, descEl);
     // Kökte hiçbir şey çıkmadıysa bütün sayfada bir kez daha dene.
     if (!dmg.source && rootEl) {

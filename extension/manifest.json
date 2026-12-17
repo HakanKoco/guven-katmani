@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Güven Katmanı · İlan Denetçisi",
   "short_name": "Güven Katmanı",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Sahibinden araç ilanları için güven katmanı: alıcıya listede tutarlı ilanları gösterir, satıcıya ilanını yayınlamadan önce alıcı gözüyle kontrol ettirir.",
   "minimum_chrome_version": "116",
   "permissions": [

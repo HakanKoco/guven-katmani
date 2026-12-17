@@ -164,14 +164,14 @@ Refleksler:
   - Eklentinin listedeki ilanları arka planda tek tek açması seçeneğini, Sahibinden'in bot koruması ve kullanım koşulları riski nedeniyle reddettim. Yalnızca açık sayfayı okuyan tasarımı seçtim.
   - Kişisel listede yalnızca sıralı liste yerine "Hızlı karar" (← →) modunu istedim, çünkü ödevdeki "anlık refleks" fikrine uyuyor.
   - Ücretsiz alternatifler (yerel model, Gemini) yerine gerçek Jev'i kullanmak için TypeSafe hesabı açıp bakiye yükledim.
-  - Eklentiyi gerçek bir BMW 320i ilanında denedim ve boya-değişen şemasının okunamadığını tespit ettim (bkz. Bilinen sınırlar).
+  - Eklentiyi gerçek bir BMW 320i ilanında denedim ve boya-değişen şemasının okunamadığını tespit ettim. Gerçek bir ilan sayfasını kaydedip yapısını çıkararak bunu v0.5.1'de düzelttim (bkz. Bilinen sınırlar).
 
 ---
 
 ## Kurulum
 
 ### Alıcı eklentisi
-1. Kurulum paketini indir: [**release/guven-katmani-v0.5.0.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.5.0.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte olmalı.
+1. Kurulum paketini indir: [**release/guven-katmani-v0.5.1.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.5.1.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte olmalı.
 2. `chrome://extensions` → sağ üstte **Geliştirici modu** → **Paketlenmemiş öğe yükle** → `manifest.json` dosyasının bulunduğu klasörü seç.
 3. Açılan **Ayarlar** sayfasında Jev sağlayıcısını seç ve API anahtarını gir. Önce **Bağlantıyı test et**, sonra **Kaydet**. İlan Koçu adresi varsayılan olarak `https://guven-katmani.vercel.app`; farklı bir adrese kurduysan burada değiştir.
    - TypeSafe: https://console.typesafe.ai/settings/keys
@@ -222,7 +222,7 @@ Eklentinin kararlarının bir insanın kararıyla ne kadar örtüştüğünü ö
 ## Bilinen sınırlar
 - Liste rengi **yalnızca başlığa** dayanır; açıklamadaki tutarsızlık ancak ilan açılınca görülür. Bu, Sahibinden'e ek istek göndermeme kararının bedeli.
 - Liste okuyucu gerçek Sahibinden arama sonuçlarında (tablo görünümü) denendi. Galeri görünümü desteklenmiyor.
-- Boya-değişen şeması gerçek ilan sayfasında henüz okunamıyor. Bu yüzden "Benim ilanım" köprüsünde şema boş gelebilir; satıcı şemayı İlan Koçu'nda işaretler.
+- Yayındaki ilanın boya-değişen şeması Sahibinden'in Aralık 2026 sayfa yapısına göre okunur: araba çizimi (`.car-parts`) ve altındaki parça listesi (`.car-damage-info-list`). Yapı gerçek bir ilan sayfasından alındı (`test/fixtures/ilan-a8-sema.html`, satıcı bilgileri çıkarılmış). Şeması hiç doldurulmamış bir ilanın nasıl göründüğü henüz bir örnekle denenmedi.
 - İlan Koçu'ndaki sıra tahmini Sahibinden'in sıralama algoritması değildir. Fiyat bantları ilan fiyatlarına dayanır.
 - Ödeme, kullanıcı hesabı ve ücretsiz kota henüz yok; demo sürümünde bütün özellikler açık.
 - Satıcı sekmesi fotoğrafları yalnızca bilgisayardan eklendikleri anda görür: telefondan eklenen ya da sayfa yenilenmeden önce eklenmiş fotoğraflar sayılmaz, formdan silinen fotoğraf panelden düşmez.

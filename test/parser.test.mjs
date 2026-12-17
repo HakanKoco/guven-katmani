@@ -41,6 +41,62 @@ assert.deepEqual(p.damage.degisen, ["Kaput", "Ön Tampon"]);
 assert.deepEqual(p.damage.boyali, ["Sol Ön Çamurluk"]);
 assert.equal(p.sentences.length, 3);
 
-console.log("parser: 3 ilan OK");
+// ---- Yayındaki gerçek ilan sayfasının yapısı (Aralık 2026): şema + parça listesi + dl bilgi listesi ----
+const A8 = {
+  orijinal: ["Ön Tampon", "Motor Kaputu", "Tavan", "Sağ Ön Kapı", "Sağ Arka Kapı", "Sol Arka Çamurluk", "Bagaj Kapağı", "Arka Tampon"],
+  lokalBoyali: ["Sağ Ön Çamurluk", "Sağ Arka Çamurluk", "Sol Ön Çamurluk"],
+  boyali: [],
+  degisen: ["Sol Ön Kapı", "Sol Arka Kapı"],
+};
+const a = await parse("ilan-a8-sema.html");
+assert.equal(a.ok, true);
+assert.equal(a.damage.source, "şema");
+for (const k of Object.keys(A8)) assert.deepEqual(a.damage[k], A8[k], `A8 şema: ${k}`);
+assert.equal(a.price, "3.500.000 TL");
+assert.equal(a.diagnostics.found.fiyat, ".classifiedPriceValue");
+assert.equal(a.diagnostics.found.bilgiler, "dl.classifiedInfoList .classifiedInfoItem");
+assert.equal(a.fields.ilanNo, "1000000002");
+assert.equal(a.fields.kmSayi, 270000);
+assert.equal(a.fields.agirHasar, "Hayır");
+assert.equal(a.fields.marka, "Audi");
+assert.ok(!Object.keys(a.info).some((k) => /cep|telefon/i.test(k)), "iletişim bilgisi toplanmaz");
+// renk açıklaması (Orijinal / Lokal Boyalı / Boyalı / Değişen) ve harfler (LB, D) parça sanılmaz
+const tumParcalar = Object.values(a.damage).filter(Array.isArray).flat();
+assert.ok(!tumParcalar.some((p) => /^(LB|B|D)$|Orijinal|Boyalı$|Değişen$/.test(p)), tumParcalar.join(", "));
+
+// Liste olmadan yalnızca araba çizimi: aynı sonuç (harfler ve sınıflardan)
+const yalnizCizim = await page.evaluate(() => {
+  document.querySelector(".car-damage-info-list").remove();
+  return IlanParser.parseListing(document, location.href).damage;
+});
+for (const k of Object.keys(A8)) assert.deepEqual(yalnizCizim[k], A8[k], `yalnız çizim: ${k}`);
+
+// "Boyalı" sınıfı (painted-new / B) ve tamamı orijinal şema
+const boyaliVeOrijinal = await page.evaluate(() => {
+  const parts = [...document.querySelectorAll(".car-parts > div")];
+  parts.forEach((d) => { d.className = d.classList[0] + " original-new"; d.querySelector("span").textContent = ""; });
+  const tamamiOrijinal = IlanParser.parseListing(document, location.href).damage;
+  const tavan = document.querySelector(".car-parts > .roof");
+  tavan.className = "roof painted-new"; tavan.querySelector("span").textContent = "B";
+  return { tamamiOrijinal, tavanBoyali: IlanParser.parseListing(document, location.href).damage };
+});
+assert.equal(boyaliVeOrijinal.tamamiOrijinal.orijinal.length, 13);
+assert.equal(boyaliVeOrijinal.tamamiOrijinal.available, true);
+assert.deepEqual(boyaliVeOrijinal.tavanBoyali.boyali, ["Tavan"]);
+assert.equal(boyaliVeOrijinal.tavanBoyali.orijinal.length, 12);
+
+// "Benim ilanım" köprüsü: şemadaki parçalar İlan Koçu taslağına standart adlarıyla geçer
+const { draftFromListing } = await import("../extension/src/shared/bridge.js");
+const taslak = draftFromListing(a);
+assert.equal(taslak.damageKnown, true);
+assert.deepEqual(taslak.parts, {
+  "Sağ Ön Çamurluk": "lokalBoyali", "Sağ Arka Çamurluk": "lokalBoyali", "Sol Ön Çamurluk": "lokalBoyali",
+  "Sol Ön Kapı": "degisen", "Sol Arka Kapı": "degisen",
+});
+assert.equal(taslak.model, "Audi A8 3.0 TDI Quattro Long");
+assert.equal(taslak.km, "270.000");
+assert.equal(taslak.agirHasar, "Hayır");
+
+console.log("parser: 4 ilan OK (yayındaki gerçek şema dahil)");
 console.log(JSON.stringify({ corolla: c.diagnostics, clio: k.diagnostics, passat: p.diagnostics }, null, 1));
 await browser.close();

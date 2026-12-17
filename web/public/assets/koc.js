@@ -7,6 +7,7 @@ import { pricePosition } from "../shared/seller/price.js";
 import { estimateRank } from "../shared/seller/rank.js";
 import { overallScore, actionPlan } from "../shared/seller/report.js";
 import { parseNumber, fmtTL, fmtKm } from "../shared/text.js";
+import { vehicleOf, searchFit } from "../shared/seller/emsal.js";
 
 const $ = (id) => document.getElementById(id);
 const DRAFT_KEY = "gk-koc-taslak-v1";
@@ -105,6 +106,7 @@ function importFromHash() {
         ...state.draft,
         ilanNo: p.ilanNo || "",
         model: p.model || state.draft.model,
+        vehicle: p.vehicle || null,
         tramer,
         title: p.title || state.draft.title,
         description: p.description || state.draft.description,
@@ -116,6 +118,11 @@ function importFromHash() {
       };
       store.set(DRAFT_KEY, state.draft);
       msgs.push("İlan bilgilerin eklentiden alındı. Fotoğrafları ayrıca eklemelisin.");
+      if (state.competitors?.rows?.length && compFit() === null) {
+        msgs.push(`Önceki emsaller (${state.competitors.title || "başka bir arama"}) bu araca ait değildi; kaldırıldı.`);
+        state.competitors = null;
+        store.del(COMP_KEY);
+      }
     }
   } catch {
     msgs.push("Eklentiden gelen veri okunamadı.");
@@ -153,7 +160,11 @@ function fillForm() {
 }
 
 function bindForm() {
-  FIELDS.forEach((f) => $(f).addEventListener("input", (e) => { state.draft[f] = e.target.value; saveSoon(); }));
+  FIELDS.forEach((f) => $(f).addEventListener("input", (e) => {
+    state.draft[f] = e.target.value;
+    if (f === "model") { delete state.draft.vehicle; renderCompetitors(); } // elle yazılan model esas alınır
+    saveSoon();
+  }));
   document.querySelectorAll('input[name="agirHasar"]').forEach((r) =>
     r.addEventListener("change", () => { state.draft.agirHasar = r.value; renderDamageSummary(); saveSoon(); }));
   document.querySelectorAll('input[name="tramerDurum"]').forEach((r) =>
@@ -284,6 +295,14 @@ function bindPhotos() {
 }
 
 // ---------- Emsal ilanlar ----------
+// Emsal araması aracın markası ve serisiyle uyuşmuyorsa kullanılmaz (null). Örnek emsallerin adresi yok, başlığa bakılır.
+function compFit() {
+  const c = state.competitors;
+  if (!c?.rows?.length) return null;
+  return searchFit({ url: c.url || "", title: c.title || "" }, vehicleOf(state.draft));
+}
+const usableComps = () => (compFit() ? state.competitors.rows : []);
+
 function renderCompetitors() {
   const c = state.competitors;
   const box = $("competitors");
@@ -299,8 +318,10 @@ function renderCompetitors() {
     return;
   }
   const rows = c.rows;
+  const fit = compFit();
   box.replaceChildren(
-    h("p", {}, h("b", {}, `${rows.length} emsal ilan`), c.title ? ` (${c.title})` : "", " eklentiden alındı."),
+    h("p", {}, h("b", {}, `${rows.length} emsal ilan`), c.title ? ` (${c.title})` : "", c.source === "ornek" ? " yüklendi." : " eklentiden alındı."),
+    fit === null && h("div", { class: "notice warn small", role: "status" }, "Bu emsaller yazdığın marka ve seriyle uyuşmuyor; fiyat konumu ve liste sırasında kullanılmayacak. Aracının aramasından yeni emsal gönder."),
     h("div", { class: "complist" },
       h("table", {},
         h("thead", {}, h("tr", {}, h("th", {}, "İlan"), h("th", {}, "Yıl"), h("th", {}, "Km"), h("th", {}, "Fiyat"))),
@@ -349,7 +370,7 @@ async function analyze(e) {
   const failedPhotos = state.photos.filter((p) => p.status === "hata").length;
   if (failedPhotos) errors.push(`${failedPhotos} fotoğraf analiz edilemedi.`);
 
-  const rows = state.competitors?.rows || [];
+  const rows = usableComps();
   const price = pricePosition(draft, rows);
   const flagged = Boolean(consistency?.items?.some((i) => i.severity !== "dusuk"));
   const rank = estimateRank({ draft, titleBefore: titleRead || { hasar: "belirtilmemis", tramer: "belirtilmemis" }, price, competitors: rows, flagged });

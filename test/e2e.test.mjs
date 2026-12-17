@@ -46,6 +46,10 @@ await context.route("https://www.sahibinden.com/**", (route) => {
   if (/sahibinden\.com\/bmw-3-serisi-320i/.test(route.request().url())) {
     return route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: fs.readFileSync(path.join(root, "test/fixtures/liste-bmw-320i.html")) });
   }
+  // Satıcı sekmesindeki "Benzer ilanları bul" düğmesinin açtığı arama
+  if (/sahibinden\.com\/bmw-5-serisi-520i/.test(route.request().url())) {
+    return route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: fs.readFileSync(path.join(root, "test/fixtures/liste-bmw-520i.html")) });
+  }
   const m = route.request().url().match(/-(\d{10})\/detay/);
   const file = m && FIXTURES[m[1]];
   if (!file) return route.fulfill({ status: 404, body: "yok" });
@@ -260,6 +264,10 @@ await waitRow("1400000003", "itd-kirmizi");
   const [coach] = await Promise.all([context.waitForEvent("page"), p4.click("button:has-text(\"Benim ilanım\")")]);
   await coach.waitForSelector("#imported .notice", { timeout: 10000 });
   const draft = await coach.evaluate(() => JSON.parse(localStorage.getItem("gk-koc-taslak-v1")));
+  // önceki adımdan kalan BMW emsalleri Audi'ye ait değil: kaldırılır
+  assert.equal(await coach.evaluate(() => localStorage.getItem("gk-koc-rakipler-v1")), null);
+  assert.match(await coach.textContent("#imported"), /bu araca ait değildi; kaldırıldı/);
+  assert.equal(draft.vehicle.seri, "A8");
   assert.deepEqual(draft.parts, {
     "Sağ Ön Çamurluk": "lokalBoyali", "Sağ Arka Çamurluk": "lokalBoyali", "Sol Ön Çamurluk": "lokalBoyali",
     "Sol Ön Kapı": "degisen", "Sol Arka Kapı": "degisen",
@@ -357,6 +365,20 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
   assert.equal(await sp2.getAttribute(".tab.on", "aria-selected"), "true");
   assert.equal((await sp2.textContent(".tab.on")).trim(), "Satıcı");
   await sp2.screenshot({ path: path.join(out, "panel-satici-form.png"), fullPage: true });
+  // Son arama (BMW 3 Serisi 320i) bu araca ait değil: emsal sayılmaz, eklenti doğru aramayı önerir
+  await sp2.waitForSelector("text=aracınla aynı model değil");
+  assert.equal(st.draft.vehicle.seri, "5 Serisi");
+  const SIM_URL = "https://www.sahibinden.com/bmw-5-serisi-520i?a5_min=2020&a5_max=2022";
+  const [simTab] = await Promise.all([context.waitForEvent("page"), sp2.click("button:has-text(\"Benzer ilanları bul\")")]);
+  const opened = await sw.evaluate(async () => (await chrome.tabs.query({})).map((t) => t.pendingUrl || t.url).filter((u) => /bmw-5-serisi/.test(u)));
+  assert.deepEqual(opened, [SIM_URL], "düğme aracın aramasını yeni sekmede açmalı");
+  // Eklentinin açtığı sekmenin ilk isteği Playwright yönlendirmesinden kaçabiliyor (gerçek ağa gidip hata sayfası olur);
+  // aynı adresi yönlendirme altında yeniden yükle.
+  await simTab.waitForLoadState("domcontentloaded").catch(() => {});
+  if (simTab.url() !== SIM_URL) await simTab.goto(SIM_URL);
+  await sp2.waitForSelector("text=Emsal: BMW 5 Serisi 520i araması, 10 ilan", { timeout: 15000 });
+  await sp2.waitForSelector("text=Bütün başlıklar Jev ile okundu", { timeout: 30000 });
+  await sp2.screenshot({ path: path.join(out, "panel-satici-emsal.png"), fullPage: true });
   await sp2.click("button:has-text(\"İlanımı kontrol et\")");
   await sp2.waitForSelector(".score .num", { timeout: 20000 });
   const txt = await sp2.textContent("#app");
@@ -365,7 +387,8 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
   assert.match(txt, /1 parça boyalı, 8\.500 TL tramerli/);
   assert.match(txt, /tahmini liste çekiciliği sıran/);
   assert.match(txt, /Eksik açı: Gösterge/, "fotoğraflar analiz edilip eksik açılar bulunmalı");
-  assert.match(txt, /\(BMW 3 Serisi 320i\)/, "emsal aramanın adı sade gösterilmeli");
+  assert.match(txt, /Emsal: BMW 5 Serisi 520i araması/, "emsal aramanın adı sade gösterilmeli");
+  assert.match(txt, /Bu aramadaki 11 ilan arasında/, "sıra, bulunan 10 emsal + satıcının ilanı arasında");
   assert.match(txt, /Önerilen başlık/);
   await sp2.screenshot({ path: path.join(out, "panel-satici-rapor.png"), fullPage: true });
 
@@ -375,8 +398,9 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
   await sp2.click("button:has-text(\"Değişiklikleri kontrol et\")");
   await sp2.waitForSelector("button:has-text(\"Yeniden kontrol et\")", { timeout: 20000 });
   await sp2.close();
+  await simTab.close();
   await formPage.close();
-  console.log("satıcı sekmesi: gerçek ilan verme formu okunur, fotoğraflar yakalanır, emsal ve rapor OK");
+  console.log("satıcı sekmesi: gerçek ilan verme formu okunur, fotoğraflar yakalanır, benzer ilanlar bulunur, emsal ve rapor OK");
 }
 
 // ---------------------------------------------------------------------

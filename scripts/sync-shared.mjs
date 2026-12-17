@@ -8,7 +8,7 @@ import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 
 export const SHARED = ["compare.js", "questions.js", "classify.js", "list-questions.js", "jev-client.js"];
-export const SELLER = ["text.js", "seller/parts.js", "seller/consistency.js", "seller/textcoach.js", "seller/photocoach.js", "seller/price.js", "seller/rank.js", "seller/report.js", "seller/analyze.js"];
+export const SELLER = ["text.js", "seller/parts.js", "seller/consistency.js", "seller/textcoach.js", "seller/photocoach.js", "seller/price.js", "seller/rank.js", "seller/report.js", "seller/analyze.js", "seller/emsal.js"];
 
 export const COPIES = [
   ...SHARED.map((f) => ({ from: `extension/src/background/${f}`, to: `web/public/shared/ext/${f}` })),

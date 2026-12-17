@@ -12,6 +12,7 @@ import { pricePosition } from "../web/public/shared/seller/price.js";
 import { estimateRank, listScore } from "../web/public/shared/seller/rank.js";
 import { overallScore, actionPlan, WEIGHTS } from "../web/public/shared/seller/report.js";
 import { COPIES } from "../scripts/sync-shared.mjs";
+import { slugify, vehicleOf, searchUrlFor, searchFit, vehicleLabel } from "../web/public/shared/seller/emsal.js";
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log(`  ✓ ${name}`); };
@@ -163,6 +164,48 @@ t("liste ve ilan paketleri", () => {
   const l = listingPayload({ ilanNo: "9", title: "X", descriptionText: "Y", price: "1 TL", fields: { marka: "BMW", seri: "3 Serisi", model: "320i", yil: "2021", km: "5", agirHasar: "Hayır" }, damage: { available: true, lokalBoyali: [], boyali: ["Tavan"], degisen: [] } });
   assert.equal(l.model, "BMW 3 Serisi 320i");
   assert.deepEqual(l.damage.boyali, ["Tavan"]);
+});
+
+console.log("emsal araması");
+t("Türkçe karakterli kategori adları Sahibinden adresine çevrilir", () => {
+  assert.equal(slugify("Mercedes - Benz"), "mercedes-benz");
+  assert.equal(slugify("5 Serisi"), "5-serisi");
+  assert.equal(slugify("Şahin 1.6 Doğan SLX"), "sahin-1-6-dogan-slx");
+});
+t("formdaki kategori yolundan arama: marka-seri-model, yıl ±1", () => {
+  const v = { marka: "BMW", seri: "5 Serisi", model: "520i", paket: "M Sport", kaynak: "kategori" };
+  assert.equal(searchUrlFor(v, "2021"), "https://www.sahibinden.com/bmw-5-serisi-520i?a5_min=2020&a5_max=2022");
+  assert.equal(searchUrlFor(v, ""), "https://www.sahibinden.com/bmw-5-serisi-520i");
+  assert.equal(vehicleLabel(v), "BMW 5 Serisi 520i");
+  // yayındaki ilandan gelen modelde kategori düzeyi bilinmez: marka-seri ile aranır
+  assert.equal(searchUrlFor({ marka: "Audi", seri: "A8", model: "3.0 TDI Quattro Long", kaynak: "ilan" }, "2012"), "https://www.sahibinden.com/audi-a8?a5_min=2011&a5_max=2013");
+  assert.equal(searchUrlFor({ marka: "BMW", seri: "", kaynak: "kategori" }, "2021"), null);
+});
+t("son arama yalnızca aynı marka ve seriye aitse emsal sayılır", () => {
+  const v = { marka: "BMW", seri: "5 Serisi", model: "520i", kaynak: "kategori" };
+  const s = (url, title = "") => ({ url, title });
+  assert.equal(searchFit(s("https://www.sahibinden.com/bmw-5-serisi-520i?a5_min=2020"), v), "model");
+  assert.equal(searchFit(s("https://www.sahibinden.com/bmw-5-serisi"), v), "seri");
+  assert.equal(searchFit(s("https://www.sahibinden.com/bmw-3-serisi-320i", "BMW 3 Serisi 320i Fiyatları"), v), null);
+  assert.equal(searchFit(s("https://www.sahibinden.com/audi-a8"), v), null);
+  assert.equal(searchFit(s("https://www.sahibinden.com/otomobil?query_text=520i", "BMW 5 Serisi 520i Fiyatları & Modelleri"), v), "model");
+  assert.equal(searchFit(null, v), null);
+  assert.equal(searchFit(s("https://www.sahibinden.com/bmw-3-serisi-320i"), null), "bilinmiyor");
+});
+t("elle yazılan modelden araç: ilk kelime marka, sonraki seri", () => {
+  assert.deepEqual(vehicleOf({ model: "BMW 320i M Sport" }), { marka: "BMW", seri: "320i", model: "", kaynak: "yazi" });
+  assert.equal(vehicleOf({ model: "BMW 5 Serisi 520i" }).seri, "5 Serisi");
+  assert.equal(vehicleOf({ model: "" }), null);
+  assert.equal(searchFit({ url: "https://www.sahibinden.com/bmw-3-serisi-320i" }, vehicleOf({ model: "BMW 320i M Sport" })), "seri");
+  assert.equal(searchFit({ url: "", title: "örnek BMW 320i araması" }, vehicleOf({ model: "BMW 320i M Sport" })), "seri");
+  assert.equal(searchFit({ url: "https://www.sahibinden.com/bmw-5-serisi-520i" }, vehicleOf({ model: "BMW 320i M Sport" })), null);
+  // kategori bilgisi varsa yazıya değil ona bakılır
+  assert.equal(vehicleOf({ model: "x", vehicle: { marka: "Audi", seri: "A8", kaynak: "ilan" } }).marka, "Audi");
+});
+t("yayındaki ilan paketi araç bilgisini taşır", () => {
+  const l = listingPayload({ fields: { marka: "Audi", seri: "A8", model: "3.0 TDI Quattro Long" } });
+  assert.deepEqual(l.vehicle, { marka: "Audi", seri: "A8", model: "3.0 TDI Quattro Long", kaynak: "ilan" });
+  assert.equal(listingPayload({ fields: {} }).vehicle, null);
 });
 
 console.log("paylaşılan motor kopyaları");

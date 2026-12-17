@@ -1,7 +1,8 @@
 // Yan panel: "Satıcı" sekmesi (İlan Koçu eklentinin içinde).
 // Kaynak: Sahibinden ilan verme formu (content/seller-form.js) ya da satıcının yayındaki ilanı.
-// Analiz İlan Koçu sunucusunda yapılır (Jev ve Gemini anahtarları sunucuda); emsaller kullanıcının
-// zaten açtığı son aramadan gelir, Sahibinden'e ek istek gönderilmez.
+// Analiz İlan Koçu sunucusunda yapılır (Jev ve Gemini anahtarları sunucuda). Emsaller, aynı araca ait
+// son aramadan gelir; "Benzer ilanları bul" bu aramayı satıcının tarayıcısında normal bir sekmede açar.
+// Eklenti Sahibinden'e kendisi istek göndermez, yalnızca açık sayfayı okur.
 import { h } from "./dom.js";
 import { runSellerAnalysis, analyzePhoto, getHealth } from "../shared/web/seller/analyze.js";
 import { honestPhrase } from "../shared/web/seller/consistency.js";
@@ -9,6 +10,7 @@ import { fmtTL, parseNumber } from "../shared/web/text.js";
 import { readTitle } from "../background/classify.js";
 import { getTitleCache, titleKey } from "../shared/storage.js";
 import { draftFromListing } from "../shared/bridge.js";
+import { vehicleOf, searchUrlFor, searchFit, vehicleLabel } from "../shared/web/seller/emsal.js";
 
 const S = {
   health: null,
@@ -16,6 +18,7 @@ const S = {
   photos: new Map(), // fotoğraf id → { status: "bekliyor"|"analiz"|"tamam"|"hata", analysis, score, tips, error }
   reports: new Map(), // kaynak id → { key, report }
   running: null, // kaynak id
+  finding: null, // { src, url, tabId, at }: "Benzer ilanları bul" ile açılan arama sekmesi
   progress: "",
   error: null,
   rerender: () => {},
@@ -38,16 +41,67 @@ function sourceFrom(state, tabId) {
 
 const keyOf = (src) => JSON.stringify([src.draft, src.photos.map((p) => p.id)]);
 
-async function competitors() {
+// Son arama yalnızca satıcının aracıyla aynı marka ve seriye aitse emsal sayılır.
+async function competitors(draft) {
   const { lastSearch } = await chrome.storage.local.get("lastSearch");
-  if (!lastSearch?.rows?.length) return { search: null, rows: [] };
+  if (!lastSearch?.rows?.length) return { search: null, rows: [], fit: null, read: 0 };
+  const fit = searchFit(lastSearch, vehicleOf(draft));
+  if (!fit) return { search: lastSearch, rows: [], fit: null, read: 0 };
   const cache = await getTitleCache();
   const rows = lastSearch.rows.map((r) => {
     const a = cache[titleKey(r)]?.answers;
     const t = a ? readTitle(a) : null;
     return t ? { ...r, t: { hasar: t.hasar, tramer: t.tramer } } : r;
   });
-  return { search: lastSearch, rows };
+  return { search: lastSearch, rows, fit, read: rows.filter((r) => r.t).length };
+}
+
+async function findSimilar(src, url) {
+  try {
+    const tab = await chrome.tabs.create({ url, active: false });
+    S.finding = { src: src.id, url, tabId: tab.id, at: Date.now() };
+  } catch (e) {
+    S.error = `Arama sekmesi açılamadı: ${e.message || e}`;
+  }
+  S.rerender();
+  setTimeout(() => S.rerender(), 21000); // uzun sürerse ipucu göster
+}
+
+const searchName = (search) => (search?.title || "").replace(/\s*(fiyatları|sahibinden|[|-]).*$/i, "").trim() || "son arama";
+
+function emsalView(src, comp) {
+  const d = src.draft;
+  const veh = vehicleOf(d);
+  const url = searchUrlFor(veh, d.year);
+  const y = parseInt(d.year, 10);
+  const what = `${vehicleLabel(veh)}${y ? `, ${y - 1}–${y + 1} model` : ""}`;
+  const f = S.finding?.src === src.id ? S.finding : null;
+  if (f) {
+    const slow = Date.now() - f.at > 20000;
+    return h("section", { class: "card small" },
+      h("div", { class: "row" }, h("div", { class: "spinner", "aria-hidden": "true" }), `Benzer ilanlar (${what}) yeni sekmede açıldı; eklenti sayfayı okuyor…`),
+      slow && h("p", { class: "muted", style: "margin:6px 0 0" }, "Uzun sürdüyse sekmeye bak: Sahibinden bir doğrulama istiyorsa tamamla. Arama sonuç vermediyse aracının aramasını Sahibinden'de kendin aç; eklenti onu otomatik alır."),
+      h("button", { class: "ghost small-btn", onclick: () => chrome.tabs.update(f.tabId, { active: true }).catch(() => {}) }, "Sekmeye git"),
+    );
+  }
+  if (comp.search && comp.fit) {
+    const total = comp.rows.length;
+    return h("div", { class: "notice info small" },
+      `Emsal: ${searchName(comp.search)} araması, ${total} ilan, ${ago(comp.search.at)}. `,
+      comp.read < total ? `Jev ${comp.read}/${total} başlığı okudu; sıra tahmini başlıklar okundukça netleşir. ` : "Bütün başlıklar Jev ile okundu. ",
+      comp.fit === "bilinmiyor" ? "Aracın seçilmediği için modelin uyduğu kontrol edilemedi. " : "",
+      url && h("button", { class: "ghost small-btn", onclick: () => findSimilar(src, url) }, "Yeniden ara"),
+    );
+  }
+  return h("section", { class: "card small" },
+    h("p", { style: "margin:0 0 8px" }, comp.search
+      ? `Son açtığın arama (${searchName(comp.search)}) aracınla aynı model değil; emsal olarak kullanılmıyor.`
+      : "Fiyat konumu ve liste sırası için aynı araçtan emsal ilanlar gerekiyor."),
+    url
+      ? h("div", { class: "row" }, h("button", { onclick: () => findSimilar(src, url) }, "Benzer ilanları bul"), h("span", { class: "muted" }, what))
+      : h("p", { class: "muted", style: "margin:0" }, veh ? "Aracının serisi okunamadı; Sahibinden'de aracının aramasını kendin aç, eklenti onu otomatik alır." : "Önce formda aracını seç."),
+    h("p", { class: "muted", style: "margin:8px 0 0" }, "Arama Sahibinden'de normal bir sekmede açılır; eklenti yalnızca o sayfayı okur."),
+  );
 }
 
 const ago = (ms) => {
@@ -97,12 +151,12 @@ async function run(src, settings) {
     if (S.health.photo && src.photos.length) await analyzePhotos(base, src.photos);
     S.progress = "İlanın bir alıcının gözüyle okunuyor…";
     S.rerender();
-    const { search, rows } = await competitors();
+    const { search, rows } = await competitors(src.draft);
     const photos = src.photos.map((p) => ({ id: p.id, name: p.name, analysis: S.photos.get(p.id)?.analysis }));
     const report = await runSellerAnalysis({ base, draft: src.draft, photos, photoEnabled: S.health.photo, competitors: rows });
     const failed = src.photos.filter((p) => S.photos.get(p.id)?.status === "hata").length;
     if (failed) report.errors.push(`${failed} fotoğraf analiz edilemedi.`);
-    report.search = search;
+    report.search = rows.length ? search : null;
     S.reports.set(src.id, { key: keyOf(src), report });
   } catch (e) {
     S.error = e.message || String(e);
@@ -132,11 +186,13 @@ export async function sellerView(state, settings, tabId) {
       h("div", { class: "icon", "aria-hidden": "true" }, "🏷️"),
       h("h2", {}, "İlanını yayınlamadan önce kontrol et"),
       h("p", { class: "muted" }, "Sahibinden'de \"Ücretsiz İlan Ver\" sayfasını aç; eklenti formu okuyup ilanını bir alıcının gözüyle kontrol eder. Yayındaki ilanını açarsan onu da kontrol edebilirsin."),
-      h("p", { class: "small muted" }, "Fiyat konumu ve liste sırası için önce aracının aramasını bir kez açman yeterli."),
+      h("p", { class: "small muted" }, "Fiyat konumu ve liste sırası için eklenti aynı araçtan emsal ilanları bulur ve ilanını onlarla karşılaştırır."),
     )];
   }
   const d = src.draft;
-  const { search, rows } = await competitors();
+  const comp = await competitors(d);
+  // Açılan arama okunduysa (ya da başka bir araca çıktıysa) beklemeyi bitir
+  if (S.finding?.src === src.id && comp.search && comp.search.at > S.finding.at) S.finding = null;
   const saved = S.reports.get(src.id);
   const stale = saved && saved.key !== keyOf(src);
   const parts = [];
@@ -156,9 +212,7 @@ export async function sellerView(state, settings, tabId) {
   ));
 
   // Emsal
-  parts.push(search
-    ? h("div", { class: "notice info small" }, "Emsal: son açtığın arama", search.title ? ` (${search.title.replace(/\s*(fiyatları|sahibinden|[|-]).*$/i, "").trim()})` : "", `, ${rows.length} ilan, ${ago(search.at)}. Aracınla aynı model değilse kendi aracının aramasını aç.`)
-    : h("div", { class: "notice info small" }, "Emsal yok. Fiyat konumu ve liste sırası için Sahibinden'de aracının aramasını bir kez aç, sonra buraya dön."));
+  parts.push(emsalView(src, comp));
 
   // Eylem
   if (S.running === src.id) {

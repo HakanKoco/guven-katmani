@@ -22,6 +22,7 @@ await t("boş form: araç bilgisi okunur, bütün alanlar bulunur, boş alanlar 
   assert.equal(r.ok, true);
   assert.equal(r.draft.ilanNo, "1000000001");
   assert.equal(r.draft.model, "BMW 5 Serisi 520i M Sport");
+  assert.deepEqual(r.draft.vehicle, { marka: "BMW", seri: "5 Serisi", model: "520i", paket: "M Sport", kaynak: "kategori" });
   assert.equal(r.draft.year, "2021");
   assert.deepEqual(r.diagnostics.missing, [], "formda bulunamayan alan olmamalı");
   assert.deepEqual(r.diagnostics.empty, ["İlan başlığı", "Açıklama", "Fiyat", "KM", "Ağır hasar kaydı", "Boya-değişen şeması"]);

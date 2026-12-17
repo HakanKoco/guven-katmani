@@ -68,7 +68,11 @@
     const i = crumbs.findIndex((c) => /^otomobil$/i.test(c));
     const fromCrumbs = i >= 0 ? crumbs.slice(i + 1).join(" ") : "";
     const name = oneLine(first(doc, SELECTORS.vehicleName)?.textContent);
-    return { model: fromCrumbs || name, year: data["Yıl"] || "", data, crumbs };
+    // Kategori yolu emsal araması için de kullanılır: marka / seri / model (paket hariç)
+    const arac = i >= 0 && crumbs[i + 1]
+      ? { marka: crumbs[i + 1], seri: crumbs[i + 2] || "", model: crumbs[i + 3] || "", paket: crumbs[i + 4] || "", kaynak: "kategori" }
+      : null;
+    return { model: fromCrumbs || name, year: data["Yıl"] || "", data, crumbs, vehicle: arac };
   }
 
   /** Boya-değişen şeması: her satır bir parça; işaretli radyonun bulunduğu sütunun sınıfı durumu verir */
@@ -120,6 +124,7 @@
     const draft = {
       ilanNo,
       model: v.model,
+      vehicle: v.vehicle,
       year: v.year,
       km: oneLine(kmEl?.value),
       price: oneLine(priceEl?.value),

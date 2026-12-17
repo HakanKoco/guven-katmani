@@ -46,6 +46,7 @@ export function listingPayload(listing) {
     year: f.yil || "",
     km: f.km || "",
     model,
+    vehicle: f.marka ? { marka: f.marka, seri: f.seri || "", model: f.model || "", kaynak: "ilan" } : null,
     agirHasar: f.agirHasar || "",
     tramer: f.tramer || "",
     damage: listing?.damage?.available
@@ -78,6 +79,7 @@ export function draftFromListing(listing) {
   return {
     ilanNo: p.ilanNo,
     model: p.model,
+    vehicle: p.vehicle,
     year: p.year,
     km: p.km,
     price: p.price,

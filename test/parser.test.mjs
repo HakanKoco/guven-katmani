@@ -94,6 +94,7 @@ assert.deepEqual(taslak.parts, {
   "Sol Ön Kapı": "degisen", "Sol Arka Kapı": "degisen",
 });
 assert.equal(taslak.model, "Audi A8 3.0 TDI Quattro Long");
+assert.deepEqual(taslak.vehicle, { marka: "Audi", seri: "A8", model: "3.0 TDI Quattro Long", kaynak: "ilan" });
 assert.equal(taslak.km, "270.000");
 assert.equal(taslak.agirHasar, "Hayır");
 

@@ -5,7 +5,7 @@
 
 Güven Katmanı iki taraflı bir ürün:
 
-- **Satıcılar için İlan Koçu (v0.6: eklentinin "Satıcı" sekmesi + web sürümü):** Satıcı ilanını yayınlamadan önce bir alıcının gözüyle kontrol eder. Sahibinden'in ilan verme formunda, satıcı yazarken yan paneldeki **Satıcı** sekmesinde çalışır; aynı kontroller https://guven-katmani.vercel.app/koc adresinde eklentisiz de kullanılabilir. Uygulama başlık ile şemanın çelişip çelişmediğine, fotoğrafların yeterli olup olmadığına, fiyatın emsallerin neresinde durduğuna ve alıcının soracağı bilgilerin eksik olup olmadığına bakar. Satıcı ne yapması gerektiğini etkisine göre sıralı bir listede görür.
+- **Satıcılar için İlan Koçu (v0.7: eklentinin "Satıcı" sekmesi + taslak ilan simülasyonu + web sürümü):** Satıcı ilanını yayınlamadan önce bir alıcının gözüyle kontrol eder. Sahibinden'in ilan verme formunda, satıcı yazarken yan paneldeki **Satıcı** sekmesinde çalışır; aynı kontroller https://guven-katmani.vercel.app/koc adresinde eklentisiz de kullanılabilir. Uygulama başlık ile şemanın çelişip çelişmediğine, fotoğrafların yeterli olup olmadığına, fiyatın emsallerin neresinde durduğuna ve alıcının soracağı bilgilerin eksik olup olmadığına bakar. Satıcı ne yapması gerektiğini etkisine göre sıralı bir listede görür.
 - **Alıcılar için tarayıcı eklentisi (v0.2'den beri):** Sahibinden arama listesindeki her ilanı alıcının kriterlerine göre yeşil, kırmızı ya da gri işaretler. Alıcı beğendiği ilanları "+" ile listesine ekler ve Hızlı karar moduyla eler.
 
 4 Aralık dersindeki geri bildirim üzerine ürünün odağı satıcıya kaydı: *"Güven Katmanı alıcıları değil satıcıları hedeflemeli."* Para satıcı tarafından gelir. Ücretsiz alıcı eklentisi ise talebi yaratır: alıcı tutarsız ilanı kırmızı görür, satıcı da ilanının kırmızı görünmesini istemez. Ayrıntılar [İş modeli](#iş-modeli) bölümünde.
@@ -60,6 +60,14 @@ Dürüstlük ilkeleri:
   - Son arama başka bir araca aitse (marka ve seri uyuşmuyorsa) emsal sayılmaz; panel bunu söyler ve doğru aramayı önerir. Web sürümü de "Benim ilanım" ile başka araca ait eski emsalleri kaldırır.
 - **Kontroller:** İlan Koçu sunucusunda (Vercel) çalışır; Jev ve Gemini anahtarları orada durur, eklentiye anahtar girmek gerekmez. Rapor panelde gösterilir: puan, yapılacaklar, liste sırası tahmini, kopyalanabilir başlık ve açıklama cümleleri, fiyat bantları.
 - **Değişiklik takibi:** İlan değişince rapor "eski" olarak işaretlenir ve tek tıkla yeniden kontrol edilir.
+
+### Taslak ilan simülasyonu (v0.7)
+"Bu aramaya bir ilan koysam nerede dururdu?" sorusunu yayınlamadan cevaplar.
+- Sahibinden'de bir arama açıkken (örneğin BMW 4 Serisi 420d) yan panelin **Satıcı** sekmesinde **Taslak ilan oluştur** düğmesi çıkar. Düğme eklentinin kendi sayfasını açar (`extension/src/simulator/`).
+- Sayfadaki alanlar Sahibinden'in ilan verme formuyla aynıdır: kategori (marka › seri › model › paket), yıl, ilan başlığı (64 karakter), açıklama, fiyat, km, renk, servis garantisi, ağır hasar kaydı, takas, plaka / uyruk, araç durumu, il / ilçe, 13 parçalık boya-değişen tablosu ("Aracımın boyanan ya da değişen parçası yok" dahil) ve fotoğraflar. Seçenek listeleri kaydedilmiş gerçek formdan alındı (`secenekler.js`).
+- Taslak aramadaki tipik ilanla dolu gelir: kategori sayfanın kategori bağlantılarından (yoksa başlığından), paket satırların Model sütunundan, yıl ve renk en yaygın değerden, km ve fiyat o yılın ortancasından. Satıcı kendi aracına göre değiştirir; taslak tarayıcıda saklanır, Sahibinden'e gönderilmez.
+- **Simüle et:** Jev taslağı Satıcı sekmesindeki gibi okur (tutarlılık, başlık ve açıklama, fotoğraflar). Taslak ve aramadaki ilanlar aynı ölçekte puanlanıp sıralanır; sayfa taslağın kaçıncı sırada durduğunu, önerileri uygularsa kaçıncıya çıkacağını ve sıralı yapılacaklar listesini gösterir.
+- Bu sıra Güven Katmanı'nın alıcıya gösterdiği sıradır (başlığın netliği ve dürüstlüğü + fiyatın emsallere göre yeri). Sahibinden'in kendi "Gelişmiş sıralama"sı (doping, mağaza, ilan tarihi) dışarıdan bilinemez; sayfa bunu açıkça yazar.
 
 ### Eklentiden web sürümüne köprü
 - **Bu sayfa** sekmesinde "Emsal olarak İlan Koçu'na gönder" düğmesi var. Satıcı kendi aracının aramasını açıp bu düğmeye basar; listedeki ilanlar (başlık okumalarıyla birlikte) İlan Koçu'na emsal olarak gider.
@@ -173,7 +181,7 @@ Refleksler:
 ## Kurulum
 
 ### Alıcı eklentisi
-1. Kurulum paketini indir: [**release/guven-katmani-v0.6.0.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.6.0.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte olmalı.
+1. Kurulum paketini indir: [**release/guven-katmani-v0.7.0.zip**](https://github.com/HakanKoco/guven-katmani/raw/main/release/guven-katmani-v0.7.0.zip). Zip'i bir klasöre çıkar; `manifest.json` en üstte olmalı.
 2. `chrome://extensions` → sağ üstte **Geliştirici modu** → **Paketlenmemiş öğe yükle** → `manifest.json` dosyasının bulunduğu klasörü seç.
 3. Açılan **Ayarlar** sayfasında Jev sağlayıcısını seç ve API anahtarını gir. Önce **Bağlantıyı test et**, sonra **Kaydet**. İlan Koçu adresi varsayılan olarak `https://guven-katmani.vercel.app`; farklı bir adrese kurduysan burada değiştir.
    - TypeSafe: https://console.typesafe.ai/settings/keys
@@ -226,7 +234,7 @@ Eklentinin kararlarının bir insanın kararıyla ne kadar örtüştüğünü ö
 - Liste okuyucu gerçek Sahibinden arama sonuçlarında (tablo görünümü) denendi. Galeri görünümü desteklenmiyor.
 - Yayındaki ilanın boya-değişen şeması Sahibinden'in Aralık 2026 sayfa yapısına göre okunur: araba çizimi (`.car-parts`) ve altındaki parça listesi (`.car-damage-info-list`). Yapı gerçek bir ilan sayfasından alındı (`test/fixtures/ilan-a8-sema.html`, satıcı bilgileri çıkarılmış). Şeması hiç doldurulmamış bir ilanın nasıl göründüğü henüz bir örnekle denenmedi.
 - İlan Koçu'ndaki sıra tahmini Sahibinden'in sıralama algoritması değildir. Fiyat bantları ilan fiyatlarına dayanır.
-- "Benzer ilanları bul" aramanın yalnızca ilk sayfasını okur. Arama adresi Sahibinden'in kategori adreslerinden türetilir; yıl filtresi (`a5_min` / `a5_max`) gerçek sitede henüz denenmedi. Sahibinden tanımazsa filtreyi yok sayar, arama yine aynı modelde kalır. Adres sonuç vermezse panel aramayı satıcının elle açmasını önerir.
+- "Benzer ilanları bul" ve taslak ilan simülasyonu aramanın yalnızca açık sayfasını (çoğunlukla ilk 20–50 ilan) okur; sıra bu ilanlar arasındadır. Arama adresi Sahibinden'in kategori adreslerinden türetilir; yıl filtresi (`a5_min` / `a5_max`) gerçek sitede henüz denenmedi. Sahibinden tanımazsa filtreyi yok sayar, arama yine aynı modelde kalır. Adres sonuç vermezse panel aramayı satıcının elle açmasını önerir.
 - Ödeme, kullanıcı hesabı ve ücretsiz kota henüz yok; demo sürümünde bütün özellikler açık.
 - Satıcı sekmesi fotoğrafları yalnızca bilgisayardan eklendikleri anda görür: telefondan eklenen ya da sayfa yenilenmeden önce eklenmiş fotoğraflar sayılmaz, formdan silinen fotoğraf panelden düşmez.
 - İlan verme formunda tramer alanı yok; tramer yalnızca açıklamada yazıyorsa okunur.

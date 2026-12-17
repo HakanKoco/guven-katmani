@@ -73,6 +73,7 @@
     let year = fromHeader(/^yıl$/);
     let km = fromHeader(/^km$|kilometre/);
     let color = fromHeader(/^renk$/);
+    const model = fromHeader(/^model$/); // "420d M Sport": model + paket
     const attrCells = [...tr.querySelectorAll(SEL.attrs[0])].map((c) => oneLine(c.textContent));
     if (!year) year = attrCells.find((t) => /^(19|20)\d{2}$/.test(t)) || null;
     if (!km) km = attrCells.find((t) => /^\d{1,3}(\.\d{3})+$|^\d{4,7}$/.test(t) && !/^(19|20)\d{2}$/.test(t)) || null;
@@ -95,9 +96,38 @@
       year,
       km,
       color,
+      model,
       location: locEl ? oneLine((locEl.innerText || locEl.textContent).replace(/\s*\n\s*/g, " / ")) : fromHeader(/il ?\/ ?ilçe|konum/),
       thumb: thumb && !thumb.startsWith("data:") ? new URL(thumb, baseHref).href : null,
     };
+  }
+
+  // ---------- Aramanın aracı: marka / seri / model ----------
+  // Sahibinden kategori adresleri iç içedir: /bmw → /bmw-4-serisi → /bmw-4-serisi-420d.
+  // Sayfadaki (breadcrumb ya da soldaki kategori ağacı) bu adreslere giden bağlantıların metni
+  // kategori adlarını verir. Bulunamazsa sayfa başlığından ("BMW 4 Serisi 420d Fiyatları …") tahmin edilir.
+  function category(doc, href) {
+    let path = "";
+    try { path = new URL(href).pathname.replace(/\/+$/, ""); } catch (_) { /* adres yok */ }
+    const slug = path.split("/").filter(Boolean)[0] || "";
+    const names = new Map();
+    if (slug && !/^(otomobil|arama|ilan|vasita)$/.test(slug)) {
+      doc.querySelectorAll("a[href]").forEach((a) => {
+        let p = "";
+        try { p = new URL(a.getAttribute("href"), href).pathname.replace(/\/+$/, "").slice(1); } catch (_) { return; }
+        const text = oneLine(a.textContent).replace(/\s*\(\d[\d.]*\)\s*$/, "");
+        if (!p || !text || text.length > 40 || names.has(p)) return;
+        if (slug === p || slug.startsWith(`${p}-`)) names.set(p, text);
+      });
+    }
+    const chain = [...names.entries()].sort((a, b) => a[0].length - b[0].length).map(([, t]) => t);
+    if (chain.length >= 2) return { marka: chain[0], seri: chain[1], model: chain[2] || "", kaynak: "baglanti" };
+    // Yedek: sayfa başlığı
+    const name = oneLine((doc.title || "").replace(/\s*(fiyatları|sahibinden|[|]).*$/i, "")).replace(/^"|"$/g, "");
+    const w = name.split(" ").filter(Boolean);
+    if (w.length < 2 || w.length > 8) return null;
+    if (/^\d+$/.test(w[1]) && /^serisi$/i.test(w[2] || "")) return { marka: w[0], seri: `${w[1]} ${w[2]}`, model: w.slice(3).join(" "), kaynak: "baslik" };
+    return { marka: w[0], seri: w[1], model: w.slice(2).join(" "), kaynak: "baslik" };
   }
 
   function parseList(doc, baseHref) {
@@ -122,6 +152,7 @@
     return {
       rows,
       elements,
+      category: rows.length ? category(doc, href) : null,
       diagnostics: { table: Boolean(table), headers: headers.length, method, rows: rows.length },
     };
   }
@@ -132,5 +163,5 @@
     return (a && (a.closest("td") || a.parentElement)) || tr;
   }
 
-  root.ListParser = { parseList, titleCell, SEL };
+  root.ListParser = { parseList, titleCell, category, SEL };
 })(typeof globalThis !== "undefined" ? globalThis : window);

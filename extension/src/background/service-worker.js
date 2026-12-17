@@ -158,7 +158,7 @@ async function handleListParsed(tabId, page) {
   const runId = ++listRun;
   // Satıcı tarafı: son açılan arama, İlan Koçu'nda emsal olarak kullanılır (ek istek yok, zaten açık sayfa).
   if (page.rows?.length) {
-    chrome.storage.local.set({ lastSearch: { url: page.url, title: page.title, rows: page.rows.slice(0, 200), at: Date.now() } });
+    chrome.storage.local.set({ lastSearch: { url: page.url, title: page.title, category: page.category || null, rows: page.rows.slice(0, 200), at: Date.now() } });
   }
   const cache = await getTitleCache();
   const titles = {};
@@ -169,7 +169,7 @@ async function handleListParsed(tabId, page) {
   const pending = page.rows.filter((r) => !titles[r.ilanNo]);
   const st = {
     runId,
-    page: { url: page.url, title: page.title, diagnostics: page.diagnostics },
+    page: { url: page.url, title: page.title, category: page.category || null, diagnostics: page.diagnostics },
     rows: page.rows,
     titles,
     statuses: {},

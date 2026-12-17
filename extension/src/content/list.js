@@ -109,7 +109,7 @@
     decorate(parsed);
     chrome.runtime.sendMessage({
       type: "LIST_PARSED",
-      page: { url: location.href, title: document.title, rows: parsed.rows, diagnostics: parsed.diagnostics },
+      page: { url: location.href, title: document.title, rows: parsed.rows, category: parsed.category, diagnostics: parsed.diagnostics },
     }).catch(() => {});
   }
 

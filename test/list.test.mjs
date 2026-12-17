@@ -22,8 +22,14 @@ await page.goto("file://" + path.join(root, "test/fixtures/liste-bmw-320i.html")
 await page.addScriptTag({ content: src("extension/src/content/list-parser.js") });
 const parsed = await page.evaluate(() => {
   const r = ListParser.parseList(document, "https://www.sahibinden.com/bmw-3-serisi-320i");
-  return { rows: r.rows, diagnostics: r.diagnostics };
+  const viaTitle = r.category;
+  // Gerçek sayfadaki gibi kategori bağlantıları (breadcrumb ya da sol ağaç) varsa onlardan okunur
+  document.body.insertAdjacentHTML("afterbegin", '<ul class="crumbs"><li><a href="/">Anasayfa</a></li><li><a href="/vasita">Vasıta</a></li><li><a href="/otomobil">Otomobil</a></li><li><a href="https://www.sahibinden.com/bmw">BMW</a></li><li><a href="/bmw-3-serisi">3 Serisi</a></li><li><a href="/bmw-3-serisi-320i">320i</a></li></ul><ul class="tree"><li><a href="/bmw-3-serisi-320i">Tümü</a></li><li><a href="/bmw-3-serisi-320i-m-sport">M Sport (195)</a></li></ul>');
+  const viaLinks = ListParser.category(document, "https://www.sahibinden.com/bmw-3-serisi-320i?a5_min=2021");
+  return { rows: r.rows, diagnostics: r.diagnostics, viaTitle, viaLinks };
 });
+assert.deepEqual(parsed.viaTitle, { marka: "BMW", seri: "3 Serisi", model: "320i", kaynak: "baslik" });
+assert.deepEqual(parsed.viaLinks, { marka: "BMW", seri: "3 Serisi", model: "320i", kaynak: "baglanti" });
 assert.equal(parsed.rows.length, 10, "reklam satırı atlanmalı");
 assert.equal(parsed.diagnostics.method, "tr.searchResultsItem");
 const r1 = parsed.rows[0];
@@ -33,6 +39,7 @@ assert.equal(r1.url, "https://www.sahibinden.com/ilan/vasita-otomobil-bmw-140000
 assert.equal(r1.year, "2022");
 assert.equal(r1.km, "45.000");
 assert.equal(r1.color, "Siyah");
+assert.equal(r1.model, "320i"); // gerçek sayfada "420d M Sport" gibi model + paket
 assert.equal(r1.price, "3.650.000 TL");
 assert.equal(r1.priceNum, 3650000);
 assert.equal(r1.location, "İstanbul / Kadıköy");

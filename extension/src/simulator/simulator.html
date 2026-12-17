@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taslak ilan simülasyonu · Güven Katmanı</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="../sidepanel/panel.css">
+  <link rel="stylesheet" href="simulator.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><img src="../../icons/icon32.png" alt="" width="20" height="20"> Güven Katmanı · Taslak ilan simülasyonu</div>
+    <span class="small muted">Bu ilan Sahibinden'e gönderilmez.</span>
+  </header>
+  <div class="sim">
+    <form id="form" class="sim-form" novalidate autocomplete="off"></form>
+    <aside id="result" class="sim-result" aria-live="polite"></aside>
+  </div>
+  <!-- tramer okuma kuralı ilan verme formu okuyucusuyla aynı (globalThis.IlanFormu) -->
+  <script src="../content/seller-form-parser.js"></script>
+  <script type="module" src="simulator.js"></script>
+</body>
+</html>

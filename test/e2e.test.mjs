@@ -404,6 +404,70 @@ console.log("güven katmanı: liste renkleri, + listesi, ayrıntılı analizle g
 }
 
 // ---------------------------------------------------------------------
+// Taslak ilan simülasyonu: açık aramanın üstünde Satıcı sekmesinden Sahibinden formundaki alanlarla
+// bir taslak kurulur, Jev okur, taslağın bu aramadaki sırası hesaplanır
+// ---------------------------------------------------------------------
+{
+  const LIST_URL = "https://www.sahibinden.com/bmw-5-serisi-520i?a5_min=2020&a5_max=2022";
+  const lp = await context.newPage();
+  await lp.goto(LIST_URL);
+  const lpTab = await sw.evaluate(async (u) => (await chrome.tabs.query({})).find((t) => t.url === u)?.id, LIST_URL);
+  await waitState(lpTab, ["done", "classifying", "needs_key"], 15000);
+  const sp3 = await context.newPage();
+  await sp3.setViewportSize({ width: 390, height: 1000 });
+  await sp3.goto(`chrome-extension://${extId}/src/sidepanel/panel.html?tab=${lpTab}`);
+  await sp3.click('.tab:has-text("Satıcı")');
+  await sp3.waitForSelector("text=Bu aramaya taslak ilan koy");
+  assert.match(await sp3.textContent("#app"), /BMW 5 Serisi 520i araması, 10 ilan/);
+  await sp3.screenshot({ path: path.join(out, "panel-satici-liste.png"), fullPage: true });
+  const [sim] = await Promise.all([context.waitForEvent("page"), sp3.click("button:has-text(\"Taslak ilan oluştur\")")]);
+  sim.on("pageerror", (e) => console.log("SİMÜLATÖR HATA", e.message));
+  await sim.setViewportSize({ width: 1280, height: 1000 });
+  await sim.waitForSelector("#catMarka");
+  assert.match(sim.url(), /src\/simulator\/simulator\.html$/);
+  // aramadaki tipik ilanla dolu gelir
+  assert.equal(await sim.inputValue("#catMarka"), "BMW");
+  assert.equal(await sim.inputValue("#catSeri"), "5 Serisi");
+  assert.equal(await sim.inputValue("#catModel"), "520i");
+  assert.match(await sim.inputValue("#year"), /^20\d\d$/);
+  assert.match(await sim.inputValue("#price"), /^\d{1,3}(\.\d{3})+$/);
+  assert.equal(await sim.inputValue("#a116445"), "Hayır");
+  assert.equal(await sim.isChecked("#allOriginalDamage"), true);
+  assert.equal(await sim.locator("table.damage tbody tr").count(), 13);
+  await sim.waitForSelector("text=Bütün başlıklar Jev ile okundu", { timeout: 30000 });
+  // satıcı taslağı kendi aracına göre değiştirir: "hatasız" başlık ama şemada boyalı parça
+  await sim.fill("#title", "SAHİBİNDEN HATASIZ BOYASIZ 2021 BMW 520i");
+  await sim.check('input[name="damagepart-s9"][value="boyali"]'); // Sol Ön Kapı
+  assert.equal(await sim.isChecked("#allOriginalDamage"), false);
+  await sim.fill("#description", "Aracım 2021 model. Sol ön kapıda boya var, 8.500 TL tramer kaydı var. Bakımları yetkili serviste yapıldı.");
+  await sim.setInputFiles("#photoInput", ["on-capraz.jpg", "yan.jpg"].map((f) => path.join(root, "test/fixtures/photos", f)));
+  await sim.waitForFunction(() => document.querySelectorAll("#thumbs figure").length === 2);
+  await sim.click("#simulate");
+  await sim.waitForSelector("#simRank", { timeout: 30000 }).catch(async (e) => { console.log("SİMÜLATÖR:", (await sim.textContent("#result")).slice(0, 800)); throw e; });
+  const rtxt = await sim.textContent("#result");
+  assert.match(rtxt, /Bu aramadaki 11 ilan arasında tahmini sıran/);
+  assert.equal(await sim.locator("ol.simrank li.taslak").count(), 1);
+  assert.equal(await sim.locator("ol.simrank li:not(.oneri)").count(), 11);
+  assert.match(rtxt, /Tutarlılık/);
+  assert.match(rtxt, /1 parça boyalı, 8\.500 TL tramerli/, "dürüst ifade şemadan ve açıklamadaki tramerden");
+  assert.match(rtxt, /Gelişmiş sıralama/, "Sahibinden'in kendi sıralamasının hesaba katılmadığı yazmalı");
+  const taslakPos = Number((await sim.textContent("ol.simrank li.taslak .pos")).replace(/\D/g, ""));
+  assert.ok(taslakPos >= 1 && taslakPos <= 11);
+  await sim.screenshot({ path: path.join(out, "simulator-sonuc.png"), fullPage: true });
+  // taslak değişince sonuç "eski" olarak işaretlenir ve taslak saklanır
+  await sim.fill("#price", "9.999.000");
+  await sim.waitForSelector("text=Taslak değişti; sonucu güncellemek için yeniden simüle et.");
+  await sim.waitForTimeout(400);
+  const saved = await sw.evaluate(async () => (await chrome.storage.local.get("simDraft")).simDraft);
+  assert.equal(saved.fiyat, "9.999.000");
+  assert.equal(saved.parts["Sol Ön Kapı"], "boyali");
+  await sim.close();
+  await sp3.close();
+  await lp.close();
+  console.log(`taslak ilan simülasyonu: Sahibinden formu alanlarıyla taslak, 11 ilan arasında ${taslakPos}. sıra, eski sonuç işareti OK`);
+}
+
+// ---------------------------------------------------------------------
 // Doğruluk ölçümü: incelenen ilanlar etiketleme tablosu olarak iner
 // ---------------------------------------------------------------------
 const opt2 = await context.newPage();

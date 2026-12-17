@@ -65,5 +65,7 @@ export function estimateRank({ draft, titleBefore, price, competitors, flagged =
     beforeScore,
     afterScore,
     titleAfter: tAfter,
+    // Simülasyon tablosu için: emsallerin aynı ölçekteki puanları
+    scores: comps.map((c, i) => ({ ilanNo: c.ilanNo, title: c.title, year: c.year, km: c.km, price: c.price, score: compScores[i], t: c.t || null })),
   };
 }

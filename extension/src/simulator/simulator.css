@@ -1,0 +1,68 @@
+/* Taslak ilan simülasyonu: solda Sahibinden'in ilan verme formundaki alanlar, sağda sonuç. */
+body { min-height: 100vh; }
+.sim {
+  display: grid; grid-template-columns: minmax(0, 720px) minmax(320px, 440px);
+  gap: 20px; justify-content: center; align-items: start; padding: 20px;
+}
+@media (max-width: 1000px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+.sim-form { display: flex; flex-direction: column; gap: 14px; }
+.sim-result { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; padding-bottom: 8px; }
+@media (max-width: 1000px) { .sim-result { position: static; max-height: none; } }
+
+.intro h1 { font-size: 20px; margin: 0 0 4px; }
+.intro p { margin: 0; }
+
+.fsec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.fsec > h2 { font-size: 15px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.fsec > .body { padding: 14px 16px; display: grid; gap: 12px; }
+
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.crumbs .fixed { color: var(--muted); }
+.crumbs .sep { color: var(--muted); }
+.crumbs input { width: 120px; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+.field { display: grid; gap: 4px; }
+.field label { font-weight: 600; font-size: 13px; }
+.field .req { color: var(--high); }
+.field input, .field select, .field textarea, .crumbs input {
+  font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text);
+}
+.field textarea { min-height: 130px; resize: vertical; line-height: 1.45; }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible, .crumbs input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.counter { font-size: 12px; color: var(--muted); justify-self: end; }
+
+table.damage { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.damage th, table.damage td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+table.damage th:first-child, table.damage td:first-child { text-align: left; }
+table.damage tbody tr:hover { background: var(--accent-soft); }
+table.damage input { width: 16px; height: 16px; accent-color: var(--accent); }
+.hint { font-size: 12px; color: var(--muted); margin: 0; }
+
+.drop { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 16px; text-align: center; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbs figure { margin: 0; width: 92px; font-size: 11px; color: var(--muted); }
+.thumbs img { width: 92px; height: 69px; object-fit: cover; border-radius: 6px; display: block; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Sıra tablosu */
+.rankhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rankhead .big { font-size: 30px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+ol.simrank { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+ol.simrank li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; }
+ol.simrank li .pos { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
+ol.simrank li .ttl { overflow-wrap: anywhere; }
+ol.simrank li .ttl small { display: block; color: var(--muted); }
+ol.simrank li .pr { font-variant-numeric: tabular-nums; white-space: nowrap; }
+ol.simrank li.taslak { background: var(--accent-soft); border: 1.5px solid var(--accent); font-weight: 600; }
+ol.simrank li.taslak .pos { color: var(--accent); }
+ol.simrank li.oneri { border: 1.5px dashed var(--ok); color: var(--ok); }
+ol.simrank li.oneri .pos { color: var(--ok); }
+.stale-note { font-size: 12px; color: var(--mid); }
+.result-stale { opacity: .55; }
+.rankhead .ok { color: var(--ok); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

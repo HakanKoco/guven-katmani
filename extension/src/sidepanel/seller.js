@@ -7,10 +7,9 @@ import { h } from "./dom.js";
 import { runSellerAnalysis, analyzePhoto, getHealth } from "../shared/web/seller/analyze.js";
 import { honestPhrase } from "../shared/web/seller/consistency.js";
 import { fmtTL, parseNumber } from "../shared/web/text.js";
-import { readTitle } from "../background/classify.js";
-import { getTitleCache, titleKey } from "../shared/storage.js";
 import { draftFromListing } from "../shared/bridge.js";
-import { vehicleOf, searchUrlFor, searchFit, vehicleLabel } from "../shared/web/seller/emsal.js";
+import { vehicleOf, searchUrlFor, vehicleLabel } from "../shared/web/seller/emsal.js";
+import { loadCompetitors } from "../shared/emsal-store.js";
 
 const S = {
   health: null,
@@ -41,20 +40,7 @@ function sourceFrom(state, tabId) {
 
 const keyOf = (src) => JSON.stringify([src.draft, src.photos.map((p) => p.id)]);
 
-// Son arama yalnızca satıcının aracıyla aynı marka ve seriye aitse emsal sayılır.
-async function competitors(draft) {
-  const { lastSearch } = await chrome.storage.local.get("lastSearch");
-  if (!lastSearch?.rows?.length) return { search: null, rows: [], fit: null, read: 0 };
-  const fit = searchFit(lastSearch, vehicleOf(draft));
-  if (!fit) return { search: lastSearch, rows: [], fit: null, read: 0 };
-  const cache = await getTitleCache();
-  const rows = lastSearch.rows.map((r) => {
-    const a = cache[titleKey(r)]?.answers;
-    const t = a ? readTitle(a) : null;
-    return t ? { ...r, t: { hasar: t.hasar, tramer: t.tramer } } : r;
-  });
-  return { search: lastSearch, rows, fit, read: rows.filter((r) => r.t).length };
-}
+const competitors = (draft) => loadCompetitors(draft);
 
 async function findSimilar(src, url) {
   try {
@@ -65,6 +51,28 @@ async function findSimilar(src, url) {
   }
   S.rerender();
   setTimeout(() => S.rerender(), 21000); // uzun sürerse ipucu göster
+}
+
+// Açık arama sayfasından (ya da son okunan aramadan) taslak ilan simülasyonuna giriş
+async function simulatorEntry(state) {
+  const onList = state?.kind === "list" && state.rows?.length ? state : null;
+  const { lastSearch } = await chrome.storage.local.get("lastSearch");
+  const search = onList ? { url: onList.page?.url, title: onList.page?.title } : lastSearch;
+  if (!search?.url) return null;
+  const n = onList ? onList.rows.length : lastSearch.rows?.length || 0;
+  const open = async () => {
+    // Panel hangi aramaya bakıyorsa simülasyon onu emsal alır
+    if (onList && lastSearch?.url !== onList.page.url) {
+      await chrome.storage.local.set({ lastSearch: { url: onList.page.url, title: onList.page.title, category: onList.page.category || null, rows: onList.rows.slice(0, 200), at: Date.now() } });
+    }
+    await chrome.tabs.create({ url: chrome.runtime.getURL("src/simulator/simulator.html") });
+  };
+  return h("section", { class: "card" },
+    h("h2", { style: "font-size:15px;margin:0 0 6px" }, "Bu aramaya taslak ilan koy"),
+    h("p", { class: "small muted", style: "margin:0 0 10px" },
+      `${searchName(search)} araması, ${n} ilan. Sahibinden'in ilan verme formundaki alanlarla bir taslak kur; Jev okusun, bu ilanların arasında kaçıncı sırada duracağını ve neyi düzeltmen gerektiğini gör. Taslak yayınlanmaz.`),
+    h("button", { class: "primary", onclick: open }, "Taslak ilan oluştur"),
+  );
 }
 
 const searchName = (search) => (search?.title || "").replace(/\s*(fiyatları|sahibinden|[|-]).*$/i, "").trim() || "son arama";
@@ -182,7 +190,8 @@ async function copy(text, btn) {
 export async function sellerView(state, settings, tabId) {
   const src = sourceFrom(state, tabId);
   if (!src) {
-    return [h("section", { class: "card empty" },
+    const sim = await simulatorEntry(state);
+    return [sim, h("section", { class: "card empty" },
       h("div", { class: "icon", "aria-hidden": "true" }, "🏷️"),
       h("h2", {}, "İlanını yayınlamadan önce kontrol et"),
       h("p", { class: "muted" }, "Sahibinden'de \"Ücretsiz İlan Ver\" sayfasını aç; eklenti formu okuyup ilanını bir alıcının gözüyle kontrol eder. Yayındaki ilanını açarsan onu da kontrol edebilirsin."),
@@ -237,7 +246,7 @@ function rankNoGain(rank, draft) {
   return "Başlık bu sinyallerde sıranı değiştirmiyor; sırayı en çok fiyat etkiler.";
 }
 
-function reportView(r, { stale, draft }) {
+export function reportView(r, { stale, draft, hideRank = false }) {
   const out = [];
   if (r.errors.length) out.push(h("div", { class: "notice err small" }, r.errors.join(" ")));
   if (r.overall != null) {
@@ -255,7 +264,7 @@ function reportView(r, { stale, draft }) {
     ));
   }
 
-  if (r.rank?.available) {
+  if (r.rank?.available && !hideRank) {
     out.push(h("section", { class: "card" },
       h("div", {}, `Bu aramadaki ${r.rank.total} ilan arasında tahmini liste çekiciliği sıran: `,
         h("b", { class: "big" }, `${r.rank.before}.`),
